@@ -1,0 +1,55 @@
+# Build folders
+/target/
+/build/
+
+.mvn/wrapper/maven-wrapper.jar
+
+/**/src/main/**/target/
+/**/src/test/**/target/
+/**/src/main/**/build/
+/**/src/test/**/build/
+
+# IDE files
+
+## Spring Tools Suite (STS) ##
+.apt_generated/
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+
+## IntelliJ IDEA ##
+.idea/
+*.iws
+*.iml
+*.ipr
+
+## NetBeans ##
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+## VS Code ##
+.vscode/
+
+# Logs and temp files
+*.log
+*.tmp
+*.temp
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Maven files that can be regenerated
+.mvn/wrapper/maven-wrapper.properties
+
+# Others
+# Eclipse cache files, if you use Eclipse or STS
+.metadata/
+.recommenders/
+

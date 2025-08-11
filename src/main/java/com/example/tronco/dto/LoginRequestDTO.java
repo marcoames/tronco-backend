@@ -1,3 +1,3 @@
 package com.example.tronco.dto;
 
-public record LoginRequestDTO() {}
+public record LoginRequestDTO (String email, String senha){}

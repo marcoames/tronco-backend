@@ -1,7 +1,4 @@
 package com.example.tronco.security;
-
-import com.example.tronco.entity.Usuario;
-import com.example.tronco.repository.UsuarioRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,6 +12,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.Collections;
+
+import com.example.tronco.entity.Usuario;
+import com.example.tronco.repository.UsuarioRepository;
 
 @Component
 public class SecurityFilter extends OncePerRequestFilter {

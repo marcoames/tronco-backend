@@ -1,8 +1,10 @@
 package com.example.tronco.service;
 
+import java.util.List;
+
+import com.example.tronco.dto.UsuarioDTO;
 import com.example.tronco.entity.Usuario;
 
-import java.util.List;
 
 public interface IUsuarioService {
     List<Usuario> getAllUsers();
@@ -10,11 +12,10 @@ public interface IUsuarioService {
     Usuario getUserById(Long id);
 
     Usuario getUserByEmail(String email);
+    
+    Usuario createUser(Usuario user);
 
-    // implementado em register user em authservice
-    //User createUser(User user);
-
-    Usuario updateUser(Long id, Usuario user);
+    Usuario updateUser(Long id, UsuarioDTO user);
 
     void deleteUser(Long id);
 }

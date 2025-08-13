@@ -9,6 +9,9 @@
 /**/src/main/**/build/
 /**/src/test/**/build/
 
+# Env
+.env
+
 # IDE files
 
 ## Spring Tools Suite (STS) ##

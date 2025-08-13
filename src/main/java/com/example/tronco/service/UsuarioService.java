@@ -71,4 +71,5 @@ public class UsuarioService implements IUsuarioService{
     public void deleteUser(Long id) {
         usuarioRepository.deleteById(id);
     }
+    
 }

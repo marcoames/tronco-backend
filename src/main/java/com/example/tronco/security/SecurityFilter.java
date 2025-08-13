@@ -14,17 +14,17 @@ import java.io.IOException;
 import java.util.Collections;
 
 import com.example.tronco.entity.Usuario;
-import com.example.tronco.repository.UsuarioRepository;
+import com.example.tronco.service.UsuarioService;
 
 @Component
 public class SecurityFilter extends OncePerRequestFilter {
     
     private final TokenService tokenService;
-    private final UsuarioRepository usuarioRepository;
+    private final UsuarioService usuarioService;
 
-    public SecurityFilter(TokenService tokenService, UsuarioRepository usuarioRepository) {
+    public SecurityFilter(TokenService tokenService, UsuarioService usuarioService) {
         this.tokenService = tokenService;
-        this.usuarioRepository = usuarioRepository;
+        this.usuarioService = usuarioService;
     }
 
     @Override
@@ -35,23 +35,21 @@ public class SecurityFilter extends OncePerRequestFilter {
         if (token != null) {
             try {
 
+                // obtem o email do token, se validateToken nao encontrar ele retorna null
                 String emailLogin = tokenService.validateToken(token);
                 if (emailLogin == null) {
                     throw new RuntimeException("Token Inválido ou Expirado");
                 }
         
-                Usuario usuario = usuarioRepository.findByEmail(emailLogin)
-                        .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
-        
-                
+                // obtem o usuario, se nao encontrar o usuarioService lanca a excecao
+                Usuario usuario = usuarioService.getUserByEmail(emailLogin);
                 String usuarioRole = usuario.getRole().name();
-                logger.info("Usuario role: " + usuarioRole);
         
                 var authorities = Collections.singletonList(
                         new SimpleGrantedAuthority("ROLE_" + usuarioRole)
                 );
         
-                var authentication = new UsernamePasswordAuthenticationToken(usuario, null, authorities); // usuario auntenticado
+                var authentication = new UsernamePasswordAuthenticationToken(usuario, null, authorities); // usuario auntenticado com o token
                 SecurityContextHolder.getContext().setAuthentication(authentication);
         
             } catch (Exception e) {
@@ -65,7 +63,7 @@ public class SecurityFilter extends OncePerRequestFilter {
             }
         }
         
-        // Continua o filtro de segurança
+        // continua o filtro 
         filterChain.doFilter(request, response);
     }
         

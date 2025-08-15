@@ -38,7 +38,7 @@ public class AuthService implements IAuthService {
         // gera o token jwt para o usuario autenticado
         String token = tokenService.generateToken(user);
 
-        return new LoginResponseDTO(user.getNome(), user.getEmail(), user.getRole().toString(), token);
+        return new LoginResponseDTO(user.getId(), user.getNome(), user.getEmail(), user.getRole().toString(), token);
     }
     
     @Override

@@ -1,14 +1,14 @@
 package com.example.tronco.dto;
 
 public class ErrorResponse {
-    private String errorMessage;
+    private String error;
 
-    public ErrorResponse(String errorMessage) {
-        this.errorMessage = errorMessage;
+    public ErrorResponse(String error) {
+        this.error = error;
     }
 
-    public String getErrorMessage() {
-        return errorMessage;
+    public String getError() {
+        return error;
     }
 }
 

@@ -43,7 +43,7 @@ public class UsuarioController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
     public ResponseEntity<?> getUserById(@PathVariable Long id) {
         try {
             UsuarioResponseDTO usuario = usuarioService.getUserById(id);

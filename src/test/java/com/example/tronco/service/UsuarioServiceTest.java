@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -59,6 +60,12 @@ class UsuarioServiceTest {
         
         SecurityContextHolder.setContext(securityContext);
     }
+
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext(); // limpa o contexto de seguranca apos cada teste
+    }
+
     
     @Test
     void getAllUsers_ShouldReturnListOfUsuarios() {

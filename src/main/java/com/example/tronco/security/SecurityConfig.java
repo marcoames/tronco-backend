@@ -41,10 +41,10 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(authorize -> authorize
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/cabins").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/cabins/disponiveis").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/cabanas").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/cabanas/disponiveis").permitAll()
                 .requestMatchers("/h2-console/**").permitAll()
-                .requestMatchers("/images/**").permitAll()
+                .requestMatchers("/imagens/**").permitAll()
                 .requestMatchers("/").permitAll()
                 .anyRequest().authenticated()
             )

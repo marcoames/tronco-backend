@@ -19,8 +19,10 @@ public class Cabana {
     private String descricao;
     private String imagemUrl;
     
-    private double area;
-    private double preco;
+    private Integer capacidade;
+
+    private Double area;
+    private Double preco;
 
     private String cidade;
     private String estado;

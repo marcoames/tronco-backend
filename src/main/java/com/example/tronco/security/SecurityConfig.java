@@ -44,7 +44,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/cabanas").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/cabanas/disponiveis").permitAll()
                 .requestMatchers("/h2-console/**").permitAll()
-                .requestMatchers("/imagens/**").permitAll()
+                .requestMatchers("/images/**").permitAll()
                 .requestMatchers("/").permitAll()
                 .anyRequest().authenticated()
             )

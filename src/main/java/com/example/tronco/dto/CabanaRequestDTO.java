@@ -2,15 +2,14 @@ package com.example.tronco.dto;
 
 import org.springframework.web.multipart.MultipartFile;
 
-import com.example.tronco.entity.NivelAcesso;
-
 // incluir proprietarioId?
 public record CabanaRequestDTO(
     String nome, 
     String descricao, 
     MultipartFile imagem, 
-    double area, 
-    double preco, 
+    Integer capacidade,
+    Double area, 
+    Double preco, 
     String cidade, 
     String estado, 
-    NivelAcesso nivelAcesso) {}
+    String nivelAcesso) {}

@@ -1,0 +1,57 @@
+package com.example.tronco.controller;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.tronco.dto.ErrorResponse;
+import com.example.tronco.dto.CabanaRequestDTO;
+import com.example.tronco.dto.CabanaResponseDTO;
+import com.example.tronco.service.CabanaService;
+
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+
+import java.util.List;
+
+
+
+@RestController
+@RequestMapping("/api/v1/cabanas")
+public class CabanaController {
+
+    private final CabanaService cabanaService;
+
+    public CabanaController(CabanaService cabanaService) {
+        this.cabanaService = cabanaService;
+    }
+
+    @GetMapping()
+    public ResponseEntity<?> getAllCabanas() {
+        try {
+            List<CabanaResponseDTO> cabanas = cabanaService.getAllCabanas();
+            return new ResponseEntity<>(cabanas, HttpStatus.OK);
+        } catch (RuntimeException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @PostMapping
+    public ResponseEntity<?> createCabana(@ModelAttribute CabanaRequestDTO cabinRequest) {
+        try {
+            CabanaResponseDTO cabinResponse = cabanaService.createCabana(cabinRequest);
+            return new ResponseEntity<>(cabinResponse, HttpStatus.CREATED);
+        } catch (Exception e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    
+}

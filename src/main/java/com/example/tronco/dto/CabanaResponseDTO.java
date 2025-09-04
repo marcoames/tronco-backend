@@ -1,18 +1,15 @@
 package com.example.tronco.dto;
 
-import com.example.tronco.entity.NivelAcesso;
-
-
-
 public record CabanaResponseDTO(
     Long id, 
     String nome, 
     String descricao, 
     String imagemUrl, 
-    double area, 
-    double preco, 
+    Integer capacidade,
+    Double area, 
+    Double preco, 
     String cidade, 
     String estado, 
-    NivelAcesso nivelAcesso, 
+    String nivelAcesso, 
     Long proprietarioId, 
     String proprietarioNome) {}

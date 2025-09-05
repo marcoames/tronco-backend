@@ -55,7 +55,8 @@ public class UsuarioService implements IUsuarioService{
 
     @Override
     public UsuarioResponseDTO getUserById(Long id) {
-        return usuarioRepository.findById(id).map(UsuarioMapper::toDTO)
+        return usuarioRepository.findById(id)
+        .map(UsuarioMapper::toDTO)
         .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
     }
 

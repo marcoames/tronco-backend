@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import com.example.tronco.dto.CabanaRequestDTO;
 import com.example.tronco.dto.CabanaResponseDTO;
 import com.example.tronco.entity.Cabana;
+import com.example.tronco.entity.NivelAcesso;
 import com.example.tronco.entity.Usuario;
 import com.example.tronco.mapper.CabanaMapper;
 import com.example.tronco.repository.CabanaRepository;
@@ -36,7 +37,7 @@ public class CabanaService implements ICabanaService {
     }
 
     @Override
-    public CabanaResponseDTO createCabana(CabanaRequestDTO cabanaRequest) throws IOException {
+    public CabanaResponseDTO createCabana(CabanaRequestDTO cabanaRequest) {
 
         // pega o user autenticado
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -52,31 +53,106 @@ public class CabanaService implements ICabanaService {
         }
 
         // salva a imagem no servidor na pasta uploads/images
-        String fileName = UUID.randomUUID() + "_" + cabanaRequest.imagem().getOriginalFilename();
-        Path imagePath = Paths.get("uploads/images/" + fileName);
-        Files.createDirectories(imagePath.getParent()); // cria a pasta se nao existir
-        Files.copy(cabanaRequest.imagem().getInputStream(), imagePath);
+        try {
+            
+            String originalFilename = cabanaRequest.imagem().getOriginalFilename();
+            String fileName = UUID.randomUUID() + "_" + originalFilename;
+            Path imagePath = Paths.get("uploads/images/" + fileName);
+            Files.createDirectories(imagePath.getParent()); // cria a pasta se nao existir
+            Files.copy(cabanaRequest.imagem().getInputStream(), imagePath);
 
-        String imageUrl = "images/" + fileName;
-        
-        Cabana newCabana = CabanaMapper.toEntity(cabanaRequest, imageUrl, usuario);
-        
-        cabanaRepository.save(newCabana);
+            String imageUrl = "images/" + fileName;
+            
+            Cabana newCabana = CabanaMapper.toEntity(cabanaRequest, imageUrl, usuario);
+            
+            cabanaRepository.save(newCabana);
 
-        return CabanaMapper.toDTO(newCabana);
-
+            return CabanaMapper.toDTO(newCabana);
+            
+        } catch (IOException e) {
+            throw new RuntimeException("Erro ao salvar imagem no servidor: " + e.getMessage(), e);
+        }
     }
 
     @Override
     public CabanaResponseDTO updateCabana(Long id, CabanaRequestDTO cabanaRequest) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'updateCabana'");
+
+        // pega o user autenticado
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Object principal = authentication.getPrincipal();
+        if (!(principal instanceof Usuario)) {
+            throw new RuntimeException("Usuário não encontrado no contexto de segurança");
+        }
+        Usuario usuario = (Usuario) principal;
+        
+        Cabana cabanaExistente = cabanaRepository.findById(id)
+            .orElseThrow(() -> new RuntimeException("Cabana não encontrada com ID: " + id));
+        
+        // atualiza campos se fornecidos
+        if (cabanaRequest.nome() != null) {
+            // verifica se o mesmo proprietario ja tem cabana com esse nome
+            if (cabanaRepository.existsByNomeAndProprietario(cabanaRequest.nome(), usuario)) {
+                throw new RuntimeException("Você já possui uma cabana com o nome: " + cabanaRequest.nome());
+            }
+            cabanaExistente.setNome(cabanaRequest.nome());
+        }
+        
+        if (cabanaRequest.descricao() != null) {
+            cabanaExistente.setDescricao(cabanaRequest.descricao());
+        }
+        
+        if (cabanaRequest.capacidade() != null) {
+            cabanaExistente.setCapacidade(cabanaRequest.capacidade());
+        }
+        
+        if (cabanaRequest.area() != null) {
+            cabanaExistente.setArea(cabanaRequest.area());
+        }
+        
+        if (cabanaRequest.preco() != null) {
+            cabanaExistente.setPreco(cabanaRequest.preco());
+        }
+        
+        if (cabanaRequest.cidade() != null) {
+            cabanaExistente.setCidade(cabanaRequest.cidade());
+        }
+        
+        if (cabanaRequest.estado() != null) {
+            cabanaExistente.setEstado(cabanaRequest.estado());
+        }
+        
+        if (cabanaRequest.nivelAcesso() != null) {
+            cabanaExistente.setNivelAcesso(NivelAcesso.valueOf(cabanaRequest.nivelAcesso().toUpperCase()));
+        }
+        
+        // atualiza imagem se fornecida
+        if (cabanaRequest.imagem() != null && !cabanaRequest.imagem().isEmpty()) {
+            try {
+                String originalFilename = cabanaRequest.imagem().getOriginalFilename();
+                if (originalFilename != null && !originalFilename.trim().isEmpty()) {
+                    String fileName = UUID.randomUUID() + "_" + originalFilename;
+                    Path imagePath = Paths.get("uploads/images/" + fileName);
+                    Files.createDirectories(imagePath.getParent());
+                    Files.copy(cabanaRequest.imagem().getInputStream(), imagePath);
+                    
+                    String imageUrl = "images/" + fileName;
+                    cabanaExistente.setImagemUrl(imageUrl);
+                }
+            } catch (IOException e) {  // captura e converte para RuntimeException
+                throw new RuntimeException("Erro ao salvar imagem: " + e.getMessage(), e);
+            }
+        }
+
+        Cabana updatedCabana = cabanaRepository.save(cabanaExistente);
+        return CabanaMapper.toDTO(updatedCabana);
     }
 
     @Override
-    public void deleteCabana() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'deleteCabana'");
+    public void deleteCabana(Long id) {
+        if (!cabanaRepository.existsById(id)) {
+            throw new RuntimeException("Cabana não encontrada com ID: " + id);
+        }
+        cabanaRepository.deleteById(id);
     }
 
     @Override

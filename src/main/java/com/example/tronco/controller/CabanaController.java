@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.tronco.dto.ErrorResponse;
@@ -39,7 +40,53 @@ public class CabanaController {
             List<CabanaResponseDTO> cabanas = cabanaService.getAllCabanas();
             return new ResponseEntity<>(cabanas, HttpStatus.OK);
         } catch (RuntimeException e) {
-            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.INTERNAL_SERVER_ERROR);
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.NOT_FOUND);
+        }
+    }
+
+    @GetMapping("/{id}")
+    // @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
+    public ResponseEntity<?> getCabanasById(@PathVariable Long id) {
+        try {
+            CabanaResponseDTO cabana = cabanaService.getCabanaById(id);
+            return new ResponseEntity<>(cabana, HttpStatus.OK);
+        } catch (RuntimeException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.NOT_FOUND);
+        }
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<?> searchCabanas(
+        @RequestParam(required = false) String nome,
+        @RequestParam(required = false) String cidade,
+        @RequestParam(required = false) String estado) {
+        try {
+            List<CabanaResponseDTO> cabanas;
+            
+            if (nome != null && !nome.trim().isEmpty()) {
+                cabanas = cabanaService.getCabanasByNome(nome.trim());
+            } else if (cidade != null && !cidade.trim().isEmpty()) {
+                cabanas = cabanaService.getCabanasByCidade(cidade.trim());
+            } else if (estado != null && !estado.trim().isEmpty()) {
+                cabanas = cabanaService.getCabanasByEstado(estado.trim());
+            } else {
+                cabanas = cabanaService.getAllCabanas();
+            }
+            
+            return new ResponseEntity<>(cabanas, HttpStatus.OK);
+        } catch (RuntimeException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.NOT_FOUND);
+        }
+    }
+
+    @GetMapping("/usuario/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
+    public ResponseEntity<?> getCabanasByUsuarioId(@PathVariable Long id) {
+        try {
+            List<CabanaResponseDTO> cabanas = cabanaService.getCabanasByUsuarioId(id);
+            return new ResponseEntity<>(cabanas, HttpStatus.OK);
+        } catch (RuntimeException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.NOT_FOUND);
         }
     }
 

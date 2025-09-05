@@ -6,6 +6,7 @@ import java.nio.file.Paths;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -28,8 +29,10 @@ public class CabanaService implements ICabanaService {
     }
     
     public List<CabanaResponseDTO> getAllCabanas() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getAllCabanas'");
+        return cabanaRepository.findAll()
+        .stream()
+        .map(CabanaMapper::toDTO)
+        .collect(Collectors.toList());
     }
 
     @Override
@@ -43,10 +46,15 @@ public class CabanaService implements ICabanaService {
         }
         Usuario usuario = (Usuario) principal;
 
-        // salva a imagem no servidor
+        // verifica se o mesmo proprietario ja tem cabana com esse nome
+        if (cabanaRepository.existsByNomeAndProprietario(cabanaRequest.nome(), usuario)) {
+            throw new RuntimeException("Você já possui uma cabana com o nome: " + cabanaRequest.nome());
+        }
+
+        // salva a imagem no servidor na pasta uploads/images
         String fileName = UUID.randomUUID() + "_" + cabanaRequest.imagem().getOriginalFilename();
         Path imagePath = Paths.get("uploads/images/" + fileName);
-        Files.createDirectories(imagePath.getParent()); // cria se nao existe
+        Files.createDirectories(imagePath.getParent()); // cria a pasta se nao existir
         Files.copy(cabanaRequest.imagem().getInputStream(), imagePath);
 
         String imageUrl = "images/" + fileName;

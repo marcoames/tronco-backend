@@ -53,5 +53,26 @@ public class CabanaController {
         }
     }
 
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
+    public ResponseEntity<?> updateCabana(@PathVariable Long id, @ModelAttribute CabanaRequestDTO cabanaRequestDTO) {
+        try {
+            CabanaResponseDTO updatedCabana = cabanaService.updateCabana(id, cabanaRequestDTO);
+            return new ResponseEntity<>(updatedCabana, HttpStatus.OK);
+        } catch (RuntimeException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
+    public ResponseEntity<?> deleteCabana(@PathVariable Long id) {
+        try {
+            cabanaService.deleteCabana(id);
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT); // sem body para delete com sucesso
+        } catch (RuntimeException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.NOT_FOUND);
+        }
+    }
     
 }

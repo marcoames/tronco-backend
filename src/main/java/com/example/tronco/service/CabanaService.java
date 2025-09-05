@@ -157,25 +157,63 @@ public class CabanaService implements ICabanaService {
 
     @Override
     public CabanaResponseDTO getCabanaById(Long id) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getCabanaById'");
+        return cabanaRepository.findById(id)
+            .map(CabanaMapper::toDTO)
+            .orElseThrow(() -> new RuntimeException("Cabana não encontrada com ID: " + id));
     }
 
     @Override
-    public CabanaResponseDTO getCabanaByNome(String nome) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getCabanaByNome'");
+    public List<CabanaResponseDTO> getCabanasByNome(String nome) {
+        List<Cabana> cabanas = cabanaRepository.findByNomeContainingIgnoreCase(nome);
+        
+        if (cabanas.isEmpty()) {
+            throw new RuntimeException("Nenhuma cabana encontrada com nome contendo: " + nome);
+        }
+        
+        return cabanas.stream()
+                .map(CabanaMapper::toDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<CabanaResponseDTO> getCabanasByCidade(String cidade) {
+        List<Cabana> cabanas = cabanaRepository.findByCidadeContainingIgnoreCase(cidade);
+        
+        if (cabanas.isEmpty()) {
+            throw new RuntimeException("Nenhuma cabana encontrada na cidade: " + cidade);
+        }
+        
+        return cabanas.stream()
+                .map(CabanaMapper::toDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<CabanaResponseDTO> getCabanasByEstado(String estado) {
+        List<Cabana> cabanas = cabanaRepository.findByEstadoContainingIgnoreCase(estado);
+        
+        if (cabanas.isEmpty()) {
+            throw new RuntimeException("Nenhuma cabana encontrada no estado: " + estado);
+        }
+        
+        return cabanas.stream()
+                .map(CabanaMapper::toDTO)
+                .collect(Collectors.toList());
     }
 
     @Override
     public List<CabanaResponseDTO> getCabanasByUsuarioId(Long usuarioId) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getCabanasByUsuarioId'");
+        return cabanaRepository.findByProprietarioId(usuarioId)
+            .stream()
+            .map(CabanaMapper::toDTO)
+            .collect(Collectors.toList());
     }
+
 
     @Override
     public List<CabanaResponseDTO> getAvailableCabanas(String dataInicio, String dataFim) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'getAvailableCabanas'");
     }
+
 }

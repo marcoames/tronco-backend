@@ -13,8 +13,10 @@ public interface ICabanaService {
     void deleteCabana(Long id);
 
     CabanaResponseDTO getCabanaById(Long id);
-    CabanaResponseDTO getCabanaByNome(String nome);
     
+    List<CabanaResponseDTO> getCabanasByNome(String nome);
+    List<CabanaResponseDTO> getCabanasByCidade(String cidade);
+    List<CabanaResponseDTO> getCabanasByEstado(String estado);
     List<CabanaResponseDTO> getCabanasByUsuarioId(Long usuarioId);
     List<CabanaResponseDTO> getAvailableCabanas(String dataInicio, String dataFim);
     

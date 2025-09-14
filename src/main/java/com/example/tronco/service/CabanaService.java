@@ -210,6 +210,7 @@ public class CabanaService implements ICabanaService {
     }
 
 
+    // implementar depois que fazer as reservas
     @Override
     public List<CabanaResponseDTO> getAvailableCabanas(String dataInicio, String dataFim) {
         // TODO Auto-generated method stub

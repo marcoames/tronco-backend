@@ -14,6 +14,7 @@ import com.example.tronco.dto.RegisterRequestDTO;
 import com.example.tronco.dto.RegisterResponseDTO;
 import com.example.tronco.service.AuthService;
 
+
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {

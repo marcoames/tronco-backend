@@ -29,6 +29,7 @@ public class CabanaService implements ICabanaService {
         this.cabanaRepository = cabanaRepository;
     }
     
+    @Override
     public List<CabanaResponseDTO> getAllCabanas() {
         return cabanaRepository.findAll()
         .stream()
@@ -159,6 +160,12 @@ public class CabanaService implements ICabanaService {
     public CabanaResponseDTO getCabanaById(Long id) {
         return cabanaRepository.findById(id)
             .map(CabanaMapper::toDTO)
+            .orElseThrow(() -> new RuntimeException("Cabana não encontrada com ID: " + id));
+    }
+
+    @Override
+    public Cabana getCabanaEntityById(Long id) {
+        return cabanaRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Cabana não encontrada com ID: " + id));
     }
 

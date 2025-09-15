@@ -2,7 +2,6 @@ package com.example.tronco.dto;
 
 import org.springframework.web.multipart.MultipartFile;
 
-// incluir proprietarioId?
 public record CabanaRequestDTO(
     String nome, 
     String descricao, 

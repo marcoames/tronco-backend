@@ -10,34 +10,77 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import com.example.tronco.entity.Reserva;
+import com.example.tronco.entity.StatusReserva;
 import com.example.tronco.entity.Usuario;
 import com.example.tronco.entity.Cabana;
 import com.example.tronco.dto.ReservaRequestDTO;
 import com.example.tronco.dto.ReservaResponseDTO;
 import com.example.tronco.mapper.ReservaMapper;
+import com.example.tronco.repository.CabanaRepository;
 import com.example.tronco.repository.ReservaRepository;
 
 @Service
-public class ReservaService {
+public class ReservaService implements IReservaService{
     private final ReservaRepository reservaRepository;
-    private final CabanaService cabanaService;
+    private final CabanaRepository cabanaRepository;
 
-    public ReservaService(ReservaRepository reservaRepository, CabanaService cabanaService) {
+    public ReservaService(ReservaRepository reservaRepository, CabanaRepository cabanaRepository) {
         this.reservaRepository = reservaRepository;
-        this.cabanaService = cabanaService;
+        this.cabanaRepository = cabanaRepository;
     }
 
-
-    //@Override
+    @Override
     public List<ReservaResponseDTO> getAllReservas() {
         return reservaRepository.findAll()
-        .stream()
-        .map(ReservaMapper::toDTO)
-        .collect(Collectors.toList());
+                .stream()
+                .map(ReservaMapper::toDTO)
+                .collect(Collectors.toList());
     }
 
+    @Override
+    public ReservaResponseDTO getReservaById(Long id) {
+        Reserva reserva = reservaRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Reserva com ID " + id + " não encontrada"));
 
-    //@Override
+        return ReservaMapper.toDTO(reserva);
+    }
+
+    @Override
+    public List<ReservaResponseDTO> getReservasByUsuarioId(Long usuarioId) {
+        List<Reserva> reservas = reservaRepository.findAll().stream()
+                .filter(reserva -> reserva.getUsuario().getId().equals(usuarioId))
+                .collect(Collectors.toList());
+        if (reservas.isEmpty()) {
+            throw new RuntimeException("Nenhuma reserva encontrada para o usuário com ID " + usuarioId);
+        }
+        return reservas.stream()
+                .map(ReservaMapper::toDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<ReservaResponseDTO> getReservasByCabanaId(Long cabanaId) {
+        List<Reserva> reservas = reservaRepository.findByCabanaId(cabanaId);
+        if (reservas.isEmpty()) {
+            throw new RuntimeException("Nenhuma reserva encontrada para a cabana com ID " + cabanaId);
+        }
+        return reservas.stream()
+                .map(ReservaMapper::toDTO)
+                .collect(Collectors.toList());
+    }
+
+    // @Override
+    public List<Reserva> getReservasConfirmadasByCabanaId(Long cabanaId) {
+        List<Reserva> reservas = reservaRepository.findByCabanaId(cabanaId);
+        if (reservas.isEmpty()) {
+            throw new RuntimeException("Nenhuma reserva encontrada para a cabana com ID " + cabanaId);
+        }
+        return reservas.stream()
+                .filter(reserva -> reserva.getStatus() == StatusReserva.CONFIRMADA)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     public ReservaResponseDTO createReserva(ReservaRequestDTO reservaRequest) {
 
         // pega o user autenticado
@@ -47,56 +90,86 @@ public class ReservaService {
             throw new RuntimeException("Usuário não encontrado no contexto de segurança");
         }
         Usuario usuario = (Usuario) principal;
-        
+
         // pega a cabana usando o cabanaId do request
-        Cabana cabana = cabanaService.getCabanaEntityById(reservaRequest.cabanaId());
+        Cabana cabana = cabanaRepository.findById(reservaRequest.cabanaId())
+                .orElseThrow(() -> new RuntimeException("Cabana com ID " + reservaRequest.cabanaId() + " não encontrada"));
 
-        LocalDate checkIn = reservaRequest.dataCheckin();
-        LocalDate checkOut = reservaRequest.dataCheckout();
+        LocalDate checkIn = reservaRequest.dataCheckIn();
+        LocalDate checkOut = reservaRequest.dataCheckOut();
 
-        // verifica se tem conflito com alguma reserva existente
+        // verifica se tem conflito com alguma reserva confirmada existente
         boolean isOverlapping = reservaRepository.findByCabanaId(reservaRequest.cabanaId()).stream()
-            .anyMatch(reserva -> 
-                (checkIn.isBefore(reserva.getDataCheckOut()) && checkOut.isAfter(reserva.getDataCheckIn()))
-        );
+                .filter(reserva -> reserva.getStatus() == StatusReserva.CONFIRMADA)
+                .anyMatch(reserva -> checkIn.isBefore(reserva.getDataCheckOut())
+                        && checkOut.isAfter(reserva.getDataCheckIn()));
 
         if (isOverlapping) {
             throw new RuntimeException("A cabana já está reservada nesse período.");
         }
 
-
         double preco = cabana.getPreco();
-        long dias = ChronoUnit.DAYS.between(reservaRequest.dataCheckin(), reservaRequest.dataCheckout());
+        long dias = ChronoUnit.DAYS.between(checkIn, checkOut);
+
+        if (dias <= 0) {
+            throw new RuntimeException("O período de estadia deve ser de pelo menos 1 dia");
+        }
+
         double precoTotal = preco * dias;
 
         Reserva newReserva = ReservaMapper.toEntity(reservaRequest, cabana, usuario, precoTotal);
-        
+
         reservaRepository.save(newReserva);
 
         return ReservaMapper.toDTO(newReserva);
-        
+
     }
 
-    //@Override
-    public ReservaResponseDTO getReservaById(Long id) {
+    @Override
+    public ReservaResponseDTO updateReserva(Long id, ReservaRequestDTO reservaRequest){
+        Reserva reservaExistente = reservaRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Reserva com ID " + id + " não encontrada"));
+
+        if (reservaRequest.dataCheckIn() != null) {
+            reservaExistente.setDataCheckIn(reservaRequest.dataCheckIn());
+        }
+        if (reservaRequest.dataCheckOut() != null) {
+            reservaExistente.setDataCheckOut(reservaRequest.dataCheckOut());
+        }
+
+        reservaRepository.save(reservaExistente);
+
+        return ReservaMapper.toDTO(reservaExistente);
+
+    }
+
+    @Override
+    public ReservaResponseDTO cancelReserva(Long id) {
         Reserva reserva = reservaRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Reserva com id " + id + " não encontrada"));
-        
+                .orElseThrow(() -> new RuntimeException("Reserva com ID " + id + " não encontrada"));
+
+        if (reserva.getStatus() == StatusReserva.CANCELADA) {
+            throw new RuntimeException("A reserva já está cancelada.");
+        }
+
+        reserva.setStatus(StatusReserva.CANCELADA);
+        reservaRepository.save(reserva);
+
         return ReservaMapper.toDTO(reserva);
     }
 
+    @Override
+    public void deleteReserva(Long id) {
+        Reserva reserva = reservaRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Reserva com ID " + id + " não encontrada"));
 
-    public List<ReservaResponseDTO> getReservasByUsuarioId(Long usuarioId) {
-        List<Reserva> reservas = reservaRepository.findAll().stream()
-            .filter(reserva -> reserva.getUsuario().getId().equals(usuarioId))
-            .collect(Collectors.toList());
-        if (reservas.isEmpty()) {
-            throw new RuntimeException("Nenhuma reserva encontrada para o usuário com id " + usuarioId);
-        }
-        return reservas.stream()
-            .map(ReservaMapper::toDTO)
-            .collect(Collectors.toList());
+        reservaRepository.delete(reserva);
     }
 
-}
 
+    
+
+
+    
+
+}

@@ -77,6 +77,16 @@ public class CabanaController {
         }
     }
 
+    @GetMapping("/available")
+    public ResponseEntity<?> getAvailableCabanas(@RequestParam String dataInicio, @RequestParam String dataFim) {
+        try {
+            List<CabanaResponseDTO> cabanas = cabanaService.getAvailableCabanas(dataInicio, dataFim);
+            return new ResponseEntity<>(cabanas, HttpStatus.OK);
+        } catch (RuntimeException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.NOT_FOUND);
+        }
+    }
+
     @GetMapping("/usuario/{id}")
     @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
     public ResponseEntity<?> getCabanasByUsuarioId(@PathVariable Long id) {
@@ -114,7 +124,7 @@ public class CabanaController {
     public ResponseEntity<?> deleteCabana(@PathVariable Long id) {
         try {
             cabanaService.deleteCabana(id);
-            return new ResponseEntity<>(HttpStatus.NO_CONTENT); // sem body para delete com sucesso
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         } catch (RuntimeException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.NOT_FOUND);
         }

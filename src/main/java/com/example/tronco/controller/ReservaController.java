@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import com.example.tronco.dto.ErrorResponse;
 import com.example.tronco.dto.ReservaRequestDTO;
 import com.example.tronco.dto.ReservaResponseDTO;
-import com.example.tronco.entity.Reserva;
 import com.example.tronco.service.ReservaService;
 
 import java.util.List;
@@ -65,4 +64,50 @@ public class ReservaController {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.NOT_FOUND);
         }
     }
+
+    @PostMapping
+    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
+    public ResponseEntity<?> createReserva(@RequestBody ReservaRequestDTO reservaRequest) {
+        try {
+            ReservaResponseDTO reservaResponse = reservaService.createReserva(reservaRequest);
+            return new ResponseEntity<>(reservaResponse, HttpStatus.CREATED);
+        } catch (Exception e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
+    public ResponseEntity<?> updateReserva(@PathVariable Long id, @RequestBody ReservaRequestDTO reservaRequest) {
+        try {
+            ReservaResponseDTO reservaResponse = reservaService.updateReserva(id, reservaRequest);
+            return new ResponseEntity<>(reservaResponse, HttpStatus.OK);
+        } catch (RuntimeException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    @PutMapping("/cancel/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
+    public ResponseEntity<?> cancelReserva(@PathVariable Long id) {
+        try {
+            ReservaResponseDTO reservaResponse = reservaService.cancelReserva(id);
+            return new ResponseEntity<>(reservaResponse, HttpStatus.OK);
+        } catch (RuntimeException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
+    public ResponseEntity<?> deleteReserva(@PathVariable Long id) {
+        try {
+            reservaService.deleteReserva(id);
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+        } catch (RuntimeException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.NOT_FOUND);
+        }
+    }
+    
+    
 }

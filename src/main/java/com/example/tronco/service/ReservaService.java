@@ -20,7 +20,7 @@ import com.example.tronco.repository.CabanaRepository;
 import com.example.tronco.repository.ReservaRepository;
 
 @Service
-public class ReservaService implements IReservaService{
+public class ReservaService implements IReservaService {
     private final ReservaRepository reservaRepository;
     private final CabanaRepository cabanaRepository;
 
@@ -69,17 +69,6 @@ public class ReservaService implements IReservaService{
                 .collect(Collectors.toList());
     }
 
-    // @Override
-    public List<Reserva> getReservasConfirmadasByCabanaId(Long cabanaId) {
-        List<Reserva> reservas = reservaRepository.findByCabanaId(cabanaId);
-        if (reservas.isEmpty()) {
-            throw new RuntimeException("Nenhuma reserva encontrada para a cabana com ID " + cabanaId);
-        }
-        return reservas.stream()
-                .filter(reserva -> reserva.getStatus() == StatusReserva.CONFIRMADA)
-                .collect(Collectors.toList());
-    }
-
     @Override
     public ReservaResponseDTO createReserva(ReservaRequestDTO reservaRequest) {
 
@@ -93,7 +82,8 @@ public class ReservaService implements IReservaService{
 
         // pega a cabana usando o cabanaId do request
         Cabana cabana = cabanaRepository.findById(reservaRequest.cabanaId())
-                .orElseThrow(() -> new RuntimeException("Cabana com ID " + reservaRequest.cabanaId() + " não encontrada"));
+                .orElseThrow(
+                        () -> new RuntimeException("Cabana com ID " + reservaRequest.cabanaId() + " não encontrada"));
 
         LocalDate checkIn = reservaRequest.dataCheckIn();
         LocalDate checkOut = reservaRequest.dataCheckOut();
@@ -126,10 +116,45 @@ public class ReservaService implements IReservaService{
     }
 
     @Override
-    public ReservaResponseDTO updateReserva(Long id, ReservaRequestDTO reservaRequest){
+    public ReservaResponseDTO updateReserva(Long id, ReservaRequestDTO reservaRequest) {
         Reserva reservaExistente = reservaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Reserva com ID " + id + " não encontrada"));
 
+        if (reservaExistente.getStatus() != StatusReserva.CONFIRMADA) {
+            throw new RuntimeException("Somente reservas confirmadas podem ser atualizadas.");
+        }
+
+        LocalDate hoje = LocalDate.now();
+        if (!hoje.isBefore(reservaExistente.getDataCheckIn().minusDays(3))) {
+            throw new RuntimeException("Reservas só podem ser atualizadas até 3 dias antes do check-in.");
+        }
+
+        // validar novas datas ou manter as antigas
+        LocalDate novoCheckIn = reservaRequest.dataCheckIn() != null ? reservaRequest.dataCheckIn()
+                : reservaExistente.getDataCheckIn();
+        LocalDate novoCheckOut = reservaRequest.dataCheckOut() != null ? reservaRequest.dataCheckOut()
+                : reservaExistente.getDataCheckOut();
+
+        // valida se checkOut depois do checkIn
+        if (!novoCheckOut.isAfter(novoCheckIn)) {
+            throw new RuntimeException("Data de check-out deve ser posterior ao check-in");
+        }
+
+        // verifica se tem conflito com alguma reserva confirmada existente
+        if (reservaRequest.dataCheckIn() != null || reservaRequest.dataCheckOut() != null) {
+            boolean temConflito = reservaRepository.findByCabanaId(reservaExistente.getCabana().getId())
+                    .stream()
+                    .filter(r -> r.getStatus() == StatusReserva.CONFIRMADA)
+                    .filter(r -> !r.getId().equals(id)) // nao considera ela mesma
+                    .anyMatch(r -> novoCheckIn.isBefore(r.getDataCheckOut()) &&
+                            novoCheckOut.isAfter(r.getDataCheckIn()));
+
+            if (temConflito) {
+                throw new RuntimeException("As novas datas conflitam com outra reserva existente");
+            }
+        }
+
+        // atualiza os campos
         if (reservaRequest.dataCheckIn() != null) {
             reservaExistente.setDataCheckIn(reservaRequest.dataCheckIn());
         }
@@ -137,10 +162,16 @@ public class ReservaService implements IReservaService{
             reservaExistente.setDataCheckOut(reservaRequest.dataCheckOut());
         }
 
+        // recalcula o preco total
+        long dias = ChronoUnit.DAYS.between(reservaExistente.getDataCheckIn(), reservaExistente.getDataCheckOut());
+        if (dias <= 0) {
+            throw new RuntimeException("O período de estadia deve ser de pelo menos 1 dia");
+        }
+        double precoTotal = reservaExistente.getCabana().getPreco() * dias;
+        reservaExistente.setPrecoTotal(precoTotal);
+
         reservaRepository.save(reservaExistente);
-
         return ReservaMapper.toDTO(reservaExistente);
-
     }
 
     @Override
@@ -165,11 +196,5 @@ public class ReservaService implements IReservaService{
 
         reservaRepository.delete(reserva);
     }
-
-
-    
-
-
-    
 
 }

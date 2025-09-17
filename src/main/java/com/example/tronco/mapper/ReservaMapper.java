@@ -13,15 +13,15 @@ public class ReservaMapper {
             return null;
         }
         return new ReservaResponseDTO(
-            reserva.getId(),
-            reserva.getStatus().name(),
-            reserva.getUsuario().getNome(),
-            reserva.getCabana().getNome(),
-            reserva.getDataCheckIn(),
-            reserva.getDataCheckOut(),
-            reserva.getPrecoTotal()
-            
-        );   
+                reserva.getId(),
+                reserva.getStatus().name(),
+                reserva.getUsuario().getNome(),
+                reserva.getCabana().getNome(),
+                reserva.getDataCheckIn(),
+                reserva.getDataCheckOut(),
+                reserva.getPrecoTotal()
+
+        );
     }
 
     public static Reserva toEntity(ReservaRequestDTO reservaDTO, Cabana cabana, Usuario usuario, double precoTotal) {
@@ -31,11 +31,11 @@ public class ReservaMapper {
         }
 
         Reserva reserva = new Reserva();
-        reserva.setStatus(StatusReserva.CONFIRMADA); // definido como padrao CONFIRMADA
+        reserva.setStatus(StatusReserva.CONFIRMADA);
         reserva.setUsuario(usuario);
         reserva.setCabana(cabana);
-        reserva.setDataCheckIn(reservaDTO.dataCheckin());
-        reserva.setDataCheckOut(reservaDTO.dataCheckout());
+        reserva.setDataCheckIn(reservaDTO.dataCheckIn());
+        reserva.setDataCheckOut(reservaDTO.dataCheckOut());
         reserva.setPrecoTotal(precoTotal);
         return reserva;
     }

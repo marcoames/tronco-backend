@@ -146,7 +146,7 @@ public class CabanaService implements ICabanaService {
                     cabanaExistente.setImagemUrl(imageUrl);
                 }
             } catch (IOException e) { // captura e converte para RuntimeException
-                throw new RuntimeException("Erro ao salvar imagem: " + e.getMessage(), e);
+                throw new RuntimeException("Erro ao salvar imagem no servidor: " + e.getMessage(), e);
             }
         }
 

@@ -26,13 +26,21 @@ import com.example.tronco.entity.Cabana;
 import com.example.tronco.entity.NivelAcesso;
 import com.example.tronco.entity.Role;
 import com.example.tronco.entity.Usuario;
+import com.example.tronco.entity.Reserva;
+import com.example.tronco.entity.StatusReserva;
 import com.example.tronco.repository.CabanaRepository;
+import com.example.tronco.repository.ReservaRepository;
+
+import java.time.LocalDate;
 
 @ExtendWith(MockitoExtension.class)
 public class CabanaServiceTest {
 
     @Mock
     private CabanaRepository cabanaRepository;
+    
+    @Mock
+    private ReservaRepository reservaRepository;
     
     @Mock
     private SecurityContext securityContext;
@@ -49,40 +57,51 @@ public class CabanaServiceTest {
     private Usuario proprietario;
     private Cabana cabana;
     private CabanaRequestDTO cabanaRequestDTO;
+    private Reserva reserva;
 
     @BeforeEach
     void setUp() {
         // setup proprietario
         proprietario = new Usuario();
         proprietario.setId(1L);
-        proprietario.setNome("Monkey D. Luffy");
-        proprietario.setEmail("luffy@strawhat.com");
+        proprietario.setNome("Donquixote Doflamingo");
+        proprietario.setEmail("doflamingo@donquixote.com");
         proprietario.setRole(Role.USER);
         
         // setup cabana
         cabana = new Cabana();
         cabana.setId(1L);
-        cabana.setNome("Cabana Going Merry");
-        cabana.setDescricao("Cabana dos Chapéus de Palha");
-        cabana.setImagemUrl("images/sunny.jpg");
+        cabana.setNome("Cabana do Lago");
+        cabana.setDescricao("Uma bela cabana com vista para o lago");
+        cabana.setImagemUrl("images/lago.jpg");
         cabana.setCapacidade(10);
         cabana.setArea(200.0);
         cabana.setPreco(500.0);
-        cabana.setCidade("Water 7");
-        cabana.setEstado("GL");
+        cabana.setCidade("Cerro Largo");
+        cabana.setEstado("RS");
         cabana.setNivelAcesso(NivelAcesso.FACIL);
         cabana.setProprietario(proprietario);
         
+        // setup reserva
+        reserva = new Reserva();
+        reserva.setId(1L);
+        reserva.setCabana(cabana);
+        reserva.setUsuario(proprietario);
+        reserva.setDataCheckIn(LocalDate.of(2024, 6, 1));
+        reserva.setDataCheckOut(LocalDate.of(2024, 6, 5));
+        reserva.setStatus(StatusReserva.CONFIRMADA);
+        reserva.setPrecoTotal(2000.0);
+        
         // setup cabanaRequestDTO
         cabanaRequestDTO = new CabanaRequestDTO(
-            "Cabana Going Merry",
-            "Primeira cabana da tripulação",
+            "Cabana do Lago",
+            "Uma bela cabana com vista para o lago",
             mockFile,
             8,
             150.0,
             300.0,
-            "East Blue",
-            "EB",
+            "Cerro Largo",
+            "RS",
             "MEDIO"
         );
         
@@ -95,7 +114,6 @@ public class CabanaServiceTest {
         SecurityContextHolder.clearContext();
     }
 
-    
     @Test
     void getAllCabanas_ShouldReturnListOfCabanas() {
         // dado que
@@ -108,8 +126,22 @@ public class CabanaServiceTest {
         // entao
         assertNotNull(result);
         assertEquals(1, result.size());
-        assertEquals("Cabana Going Merry", result.get(0).nome());
-        assertEquals("Water 7", result.get(0).cidade());
+        assertEquals("Cabana do Lago", result.get(0).nome());
+        assertEquals("Cerro Largo", result.get(0).cidade());
+        verify(cabanaRepository).findAll();
+    }
+
+    @Test
+    void getAllCabanas_ShouldReturnEmptyList_WhenNoCabanasExist() {
+        // dado que
+        when(cabanaRepository.findAll()).thenReturn(Arrays.asList());
+        
+        // quando
+        List<CabanaResponseDTO> result = cabanaService.getAllCabanas();
+        
+        // entao
+        assertNotNull(result);
+        assertEquals(0, result.size());
         verify(cabanaRepository).findAll();
     }
 
@@ -128,7 +160,7 @@ public class CabanaServiceTest {
         
         // entao
         assertNotNull(result);
-        assertEquals("Cabana Going Merry", result.nome());
+        assertEquals("Cabana do Lago", result.nome());
         verify(cabanaRepository).existsByNomeAndProprietario(anyString(), any(Usuario.class));
         verify(cabanaRepository).save(any(Cabana.class));
     }
@@ -157,6 +189,21 @@ public class CabanaServiceTest {
             () -> cabanaService.createCabana(cabanaRequestDTO));
         assertEquals("Usuário não encontrado no contexto de segurança", exception.getMessage());
     }
+
+    @Test
+    void createCabana_ShouldThrowException_WhenImageUploadFails() throws Exception {
+        // dado que
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getPrincipal()).thenReturn(proprietario);
+        when(cabanaRepository.existsByNomeAndProprietario(anyString(), any(Usuario.class))).thenReturn(false);
+        when(mockFile.getOriginalFilename()).thenReturn("test-image.jpg");
+        when(mockFile.getInputStream()).thenThrow(new RuntimeException("IO Error"));
+        
+        // quando e entao
+        RuntimeException exception = assertThrows(RuntimeException.class, 
+            () -> cabanaService.createCabana(cabanaRequestDTO));
+        assertNotNull(exception.getMessage());
+    }
     
     @Test
     void getCabanaById_ShouldReturnCabana_WhenExists() {
@@ -168,8 +215,8 @@ public class CabanaServiceTest {
         
         // entao
         assertNotNull(result);
-        assertEquals("Cabana Going Merry", result.nome());
-        assertEquals("Water 7", result.cidade());
+        assertEquals("Cabana do Lago", result.nome());
+        assertEquals("Cerro Largo", result.cidade());
         verify(cabanaRepository).findById(1L);
     }
     
@@ -188,16 +235,16 @@ public class CabanaServiceTest {
     void getCabanasByNome_ShouldReturnCabanas_WhenExists() {
         // dado que
         List<Cabana> cabanas = Arrays.asList(cabana);
-        when(cabanaRepository.findByNomeContainingIgnoreCase("sunny")).thenReturn(cabanas);
+        when(cabanaRepository.findByNomeContainingIgnoreCase("lago")).thenReturn(cabanas);
         
         // quando
-        List<CabanaResponseDTO> result = cabanaService.getCabanasByNome("sunny");
+        List<CabanaResponseDTO> result = cabanaService.getCabanasByNome("lago");
         
         // entao
         assertNotNull(result);
         assertEquals(1, result.size());
-        assertEquals("Cabana Going Merry", result.get(0).nome());
-        verify(cabanaRepository).findByNomeContainingIgnoreCase("sunny");
+        assertEquals("Cabana do Lago", result.get(0).nome());
+        verify(cabanaRepository).findByNomeContainingIgnoreCase("lago");
     }
     
     @Test
@@ -215,16 +262,16 @@ public class CabanaServiceTest {
     void getCabanasByCidade_ShouldReturnCabanas_WhenExists() {
         // dado que
         List<Cabana> cabanas = Arrays.asList(cabana);
-        when(cabanaRepository.findByCidadeContainingIgnoreCase("water")).thenReturn(cabanas);
+        when(cabanaRepository.findByCidadeContainingIgnoreCase("cerro")).thenReturn(cabanas);
         
         // quando
-        List<CabanaResponseDTO> result = cabanaService.getCabanasByCidade("water");
+        List<CabanaResponseDTO> result = cabanaService.getCabanasByCidade("cerro");
         
         // entao
         assertNotNull(result);
         assertEquals(1, result.size());
-        assertEquals("Water 7", result.get(0).cidade());
-        verify(cabanaRepository).findByCidadeContainingIgnoreCase("water");
+        assertEquals("Cerro Largo", result.get(0).cidade());
+        verify(cabanaRepository).findByCidadeContainingIgnoreCase("cerro");
     }
     
     @Test
@@ -242,19 +289,29 @@ public class CabanaServiceTest {
     void getCabanasByEstado_ShouldReturnCabanas_WhenExists() {
         // dado que
         List<Cabana> cabanas = Arrays.asList(cabana);
-        when(cabanaRepository.findByEstadoContainingIgnoreCase("GL")).thenReturn(cabanas);
+        when(cabanaRepository.findByEstadoContainingIgnoreCase("RS")).thenReturn(cabanas);
         
         // quando
-        List<CabanaResponseDTO> result = cabanaService.getCabanasByEstado("GL");
+        List<CabanaResponseDTO> result = cabanaService.getCabanasByEstado("RS");
         
         // entao
         assertNotNull(result);
         assertEquals(1, result.size());
-        assertEquals("GL", result.get(0).estado());
-        verify(cabanaRepository).findByEstadoContainingIgnoreCase("GL");
+        assertEquals("RS", result.get(0).estado());
+        verify(cabanaRepository).findByEstadoContainingIgnoreCase("RS");
     }
 
-    
+    @Test
+    void getCabanasByEstado_ShouldThrowException_WhenNotFound() {
+        // dado que
+        when(cabanaRepository.findByEstadoContainingIgnoreCase("XY")).thenReturn(Arrays.asList());
+        
+        // quando e entao
+        RuntimeException exception = assertThrows(RuntimeException.class, 
+            () -> cabanaService.getCabanasByEstado("XY"));
+        assertTrue(exception.getMessage().contains("Nenhuma cabana encontrada no estado"));
+    }
+
     @Test
     void getCabanasByUsuarioId_ShouldReturnCabanas_WhenExists() {
         // dado que
@@ -271,7 +328,20 @@ public class CabanaServiceTest {
         verify(cabanaRepository).findByProprietarioId(1L);
     }
 
-    
+    @Test
+    void getCabanasByUsuarioId_ShouldReturnEmptyList_WhenNoOwnedCabanas() {
+        // dado que
+        when(cabanaRepository.findByProprietarioId(1L)).thenReturn(Arrays.asList());
+        
+        // quando
+        List<CabanaResponseDTO> result = cabanaService.getCabanasByUsuarioId(1L);
+        
+        // entao
+        assertNotNull(result);
+        assertEquals(0, result.size());
+        verify(cabanaRepository).findByProprietarioId(1L);
+    }
+
     @Test
     void updateCabana_ShouldUpdateCabana_WhenValidData() {
         // dado que
@@ -303,7 +373,62 @@ public class CabanaServiceTest {
         assertEquals("Cabana não encontrada com ID: 1", exception.getMessage());
     }
 
-    
+    @Test
+    void updateCabana_ShouldThrowException_WhenUserNotAuthenticated() {
+        // dado que
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getPrincipal()).thenReturn("string"); // Não é Usuario
+        
+        // quando e entao
+        RuntimeException exception = assertThrows(RuntimeException.class, 
+            () -> cabanaService.updateCabana(1L, cabanaRequestDTO));
+        assertEquals("Usuário não encontrado no contexto de segurança", exception.getMessage());
+    }
+
+    @Test
+    void updateCabana_ShouldThrowException_WhenNomeAlreadyExists() {
+        // dado que
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getPrincipal()).thenReturn(proprietario);
+        when(cabanaRepository.findById(1L)).thenReturn(Optional.of(cabana));
+        when(cabanaRepository.existsByNomeAndProprietario(anyString(), any(Usuario.class))).thenReturn(true);
+        
+        // quando e entao
+        RuntimeException exception = assertThrows(RuntimeException.class, 
+            () -> cabanaService.updateCabana(1L, cabanaRequestDTO));
+        assertTrue(exception.getMessage().contains("Você já possui uma cabana com o nome"));
+    }
+
+    @Test
+    void updateCabana_ShouldUpdateOnlyProvidedFields() {
+        // dado que
+        CabanaRequestDTO partialUpdate = new CabanaRequestDTO(
+            "Novo Nome",
+            null, // não atualiza descrição
+            null, // não atualiza imagem
+            null, // não atualiza capacidade
+            null, // não atualiza área
+            600.0, // atualiza preço
+            null, // não atualiza cidade
+            null, // não atualiza estado
+            null  // não atualiza nível
+        );
+        
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getPrincipal()).thenReturn(proprietario);
+        when(cabanaRepository.findById(1L)).thenReturn(Optional.of(cabana));
+        when(cabanaRepository.existsByNomeAndProprietario(anyString(), any(Usuario.class))).thenReturn(false);
+        when(cabanaRepository.save(any(Cabana.class))).thenReturn(cabana);
+        
+        // quando
+        CabanaResponseDTO result = cabanaService.updateCabana(1L, partialUpdate);
+        
+        // entao
+        assertNotNull(result);
+        verify(cabanaRepository).findById(1L);
+        verify(cabanaRepository).save(any(Cabana.class));
+    }
+
     @Test
     void deleteCabana_ShouldDeleteCabana_WhenExists() {
         // dado que
@@ -319,7 +444,7 @@ public class CabanaServiceTest {
     
     @Test
     void deleteCabana_ShouldThrowException_WhenNotExists() {
-        // dadao que
+        // dado que
         when(cabanaRepository.existsById(1L)).thenReturn(false);
         
         // quando e entao
@@ -327,14 +452,80 @@ public class CabanaServiceTest {
             () -> cabanaService.deleteCabana(1L));
         assertEquals("Cabana não encontrada com ID: 1", exception.getMessage());
     }
-    
 
-    // mudar para pesquisa por disponibilidade quando implementar
     @Test
-    void getAvailableCabanas_ShouldThrowUnsupportedOperation() {
+    void getAvailableCabanas_ShouldReturnAvailableCabanas_WhenValidDates() {
+        // dado que
+        List<Cabana> allCabanas = Arrays.asList(cabana);
+        when(cabanaRepository.findAll()).thenReturn(allCabanas);
+        when(reservaRepository.findByCabanaId(1L)).thenReturn(Arrays.asList());
+        
+        // quando
+        List<CabanaResponseDTO> result = cabanaService.getAvailableCabanas("2024-07-01", "2024-07-05");
+        
+        // entao
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        verify(cabanaRepository).findAll();
+        verify(reservaRepository).findByCabanaId(1L);
+    }
+
+    @Test
+    void getAvailableCabanas_ShouldReturnEmptyList_WhenCabanaNotAvailable() {
+        // dado que
+        List<Cabana> allCabanas = Arrays.asList(cabana);
+        List<Reserva> reservas = Arrays.asList(reserva);
+        when(cabanaRepository.findAll()).thenReturn(allCabanas);
+        when(reservaRepository.findByCabanaId(1L)).thenReturn(reservas);
+        
+        // quando
+        List<CabanaResponseDTO> result = cabanaService.getAvailableCabanas("2024-06-02", "2024-06-04");
+        
+        // entao
+        assertNotNull(result);
+        assertEquals(0, result.size());
+        verify(cabanaRepository).findAll();
+        verify(reservaRepository).findByCabanaId(1L);
+    }
+
+    @Test
+    void getAvailableCabanas_ShouldThrowException_WhenInvalidDateRange() {
         // quando e entao
-        UnsupportedOperationException exception = assertThrows(UnsupportedOperationException.class, 
-            () -> cabanaService.getAvailableCabanas("2024-01-01", "2024-01-07"));
-        assertEquals("Unimplemented method 'getAvailableCabanas'", exception.getMessage());
+        RuntimeException exception = assertThrows(RuntimeException.class,
+            () -> cabanaService.getAvailableCabanas("2024-07-05", "2024-07-01"));
+        assertEquals("Data de check-out deve ser posterior ao check-in", exception.getMessage());
+    }
+
+    @Test
+    void getAvailableCabanas_ShouldThrowException_WhenSameDates() {
+        // quando e entao
+        RuntimeException exception = assertThrows(RuntimeException.class,
+            () -> cabanaService.getAvailableCabanas("2024-07-01", "2024-07-01"));
+        assertEquals("Data de check-out deve ser posterior ao check-in", exception.getMessage());
+    }
+
+    @Test
+    void getAvailableCabanas_ShouldIgnoreCancelledReservations() {
+        // dado que
+        Reserva cancelledReserva = new Reserva();
+        cancelledReserva.setId(2L);
+        cancelledReserva.setCabana(cabana);
+        cancelledReserva.setDataCheckIn(LocalDate.of(2024, 7, 1));
+        cancelledReserva.setDataCheckOut(LocalDate.of(2024, 7, 5));
+        cancelledReserva.setStatus(StatusReserva.CANCELADA);
+        
+        List<Cabana> allCabanas = Arrays.asList(cabana);
+        List<Reserva> reservas = Arrays.asList(cancelledReserva);
+        when(cabanaRepository.findAll()).thenReturn(allCabanas);
+        when(reservaRepository.findByCabanaId(1L)).thenReturn(reservas);
+        
+        // quando
+        List<CabanaResponseDTO> result = cabanaService.getAvailableCabanas("2024-07-02", "2024-07-04");
+        
+        // entao
+        assertNotNull(result);
+        assertEquals(1, result.size()); // Cabana disponível pois reserva está cancelada
+        verify(cabanaRepository).findAll();
+        verify(reservaRepository).findByCabanaId(1L);
     }
 }

@@ -31,7 +31,11 @@ import com.example.tronco.entity.StatusReserva;
 import com.example.tronco.repository.CabanaRepository;
 import com.example.tronco.repository.ReservaRepository;
 
+import java.io.IOException;
 import java.time.LocalDate;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.Files;
 
 @ExtendWith(MockitoExtension.class)
 public class CabanaServiceTest {
@@ -112,6 +116,27 @@ public class CabanaServiceTest {
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
+        // limpar apenas arquivos de teste
+        try {
+            Path uploadsPath = Paths.get("uploads/images");
+            if (Files.exists(uploadsPath)) {
+                Files.list(uploadsPath)
+                    .filter(path -> {
+                        String fileName = path.getFileName().toString();
+                        // remove apenas arquivos que parecem ser de teste
+                        return fileName.matches("[0-9a-f-]+_test-image\\.jpg");
+                    })
+                    .forEach(path -> {
+                        try {
+                            Files.delete(path);
+                        } catch (IOException e) {
+                            // ignora
+                        }
+                    });
+            }
+        } catch (IOException e) {
+            // ignora
+        }
     }
 
     @Test

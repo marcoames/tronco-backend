@@ -9,9 +9,9 @@ VALUES  ('Cabana Luminosa', 'Cabana sem barreiras entre arquitetura e natureza c
         ('Chalé La Cabana', 'Chalé em estilo A-FRAME localizado em área rural, ambiente rústico e acolhedor.', 'images/la-cabana.avif', 5, 50.0, 250.0, 'Santo Cristo', 'RS', 'FACIL', 1),
         ('Cabana Aconchego', 'Cabana espaçosa e pet friendly, equipada com piscina, hidromassagem, sinuca premium e área externa com lounge e churrasqueira.', 'images/cabana-aconchego.jpg', 6, 70.0, 450.0, 'Porto Xavier', 'RS', 'FACIL', 1),
         ('Chale Horizonte do Vale', 'Refúgio encantador em meio à natureza, perfeito para relaxar e viver momentos inesquecíveis.', 'images/chale-horizonte-do-vale.jpg', 4, 60.0, 350.0, 'Porto Lucena', 'RS', 'FACIL', 2),
-        ('Chale Recanto do Minas', 'Chalé charmoso e aconchegante, cercado pela natureza, ideal para casais em busca de momentos especiais.', 'images/chale-horizonte-do-vale.jpg', 4, 55.0, 350.0, 'Tuparendi', 'RS', 'MEDIO', 1),
+        ('Chale Recanto do Minas', 'Chalé charmoso e aconchegante, cercado pela natureza, ideal para casais em busca de momentos especiais.', 'images/recanto-do-minas.webp', 4, 55.0, 350.0, 'Tuparendi', 'RS', 'MEDIO', 1),
         ('Cabana Sítio Caye', 'Refúgio tranquilo cercado pela natureza, com lago, trilhas e opções de lazer para toda a família.', 'images/cabana-sitio-caye.jpg', 6, 80.0, 400.0, 'Roque Gonzales', 'RS', 'MEDIO', 2),
-        ('Cabana do Mel', 'Refúgio tranquilo cercado pela natureza, com lago, trilhas e opções de lazer para toda a família.', 'images/cabana-sitio-caye.jpg', 4, 50.0, 250.0, 'Entre-Ijuís', 'RS', 'FACIL', 1);
+        ('Cabana do Mel', 'Refúgio tranquilo cercado pela natureza, com lago, trilhas e opções de lazer para toda a família.', 'images/cabana-do-mel.jpeg', 4, 50.0, 250.0, 'Entre-Ijuís', 'RS', 'FACIL', 1);
 
 INSERT INTO reservas (status, usuario_id, cabana_id, preco_total, data_check_in, data_check_out)
 VALUES  ('CONFIRMADA', 1, 1, 1800.0, '2025-09-11', '2024-09-14'),

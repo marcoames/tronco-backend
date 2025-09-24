@@ -280,8 +280,8 @@ public class ReservaServiceTest {
 
         ReservaRequestDTO updateRequest = new ReservaRequestDTO(
                 1L,
-                LocalDate.now().plusDays(12), // Nova data de check-in
-                LocalDate.now().plusDays(17) // Nova data de check-out
+                LocalDate.now().plusDays(12), 
+                LocalDate.now().plusDays(17)
         );
 
         // quando

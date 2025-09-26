@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import com.example.tronco.dto.ErrorResponse;
 import com.example.tronco.dto.UsuarioRequestDTO;
 import com.example.tronco.dto.UsuarioResponseDTO;
-import com.example.tronco.service.UsuarioService;
+import com.example.tronco.service.IUsuarioService;
 
 import java.util.List;
 
@@ -23,9 +23,9 @@ import java.util.List;
 @RequestMapping("/api/v1/usuarios")
 public class UsuarioController {
     
-    private final UsuarioService usuarioService;
+    private final IUsuarioService usuarioService;
 
-    public UsuarioController(UsuarioService usuarioService) {
+    public UsuarioController(IUsuarioService usuarioService) {
         this.usuarioService = usuarioService;
     }
 

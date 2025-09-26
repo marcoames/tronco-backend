@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import com.example.tronco.dto.ErrorResponse;
 import com.example.tronco.dto.CabanaRequestDTO;
 import com.example.tronco.dto.CabanaResponseDTO;
-import com.example.tronco.service.CabanaService;
+import com.example.tronco.service.ICabanaService;
 
 import java.util.List;
 
@@ -25,9 +25,9 @@ import java.util.List;
 @RequestMapping("/api/v1/cabanas")
 public class CabanaController {
 
-    private final CabanaService cabanaService;
+    private final ICabanaService cabanaService;
 
-    public CabanaController(CabanaService cabanaService) {
+    public CabanaController(ICabanaService cabanaService) {
         this.cabanaService = cabanaService;
     }
 

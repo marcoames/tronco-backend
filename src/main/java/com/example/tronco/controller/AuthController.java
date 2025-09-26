@@ -12,16 +12,16 @@ import com.example.tronco.dto.LoginRequestDTO;
 import com.example.tronco.dto.LoginResponseDTO;
 import com.example.tronco.dto.RegisterRequestDTO;
 import com.example.tronco.dto.RegisterResponseDTO;
-import com.example.tronco.service.AuthService;
+import com.example.tronco.service.IAuthService;
 
 
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
 
-    private final AuthService authService;
+    private final IAuthService authService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(IAuthService authService) {
         this.authService = authService;
     }
     

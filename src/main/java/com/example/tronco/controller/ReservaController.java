@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import com.example.tronco.dto.ErrorResponse;
 import com.example.tronco.dto.ReservaRequestDTO;
 import com.example.tronco.dto.ReservaResponseDTO;
-import com.example.tronco.service.ReservaService;
+import com.example.tronco.service.IReservaService;
 
 import java.util.List;
 
@@ -24,9 +24,9 @@ import java.util.List;
 @RequestMapping("/api/v1/reservas")
 public class ReservaController {
 
-    private final ReservaService reservaService;
+    private final IReservaService reservaService;
 
-    public ReservaController(ReservaService reservaService) {
+    public ReservaController(IReservaService reservaService) {
         this.reservaService = reservaService;
     }
 

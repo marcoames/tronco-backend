@@ -14,8 +14,8 @@ VALUES  ('Cabana Luminosa', 'Cabana sem barreiras entre arquitetura e natureza c
         ('Cabana do Mel', 'Refúgio tranquilo cercado pela natureza, com lago, trilhas e opções de lazer para toda a família.', 'images/cabana-do-mel.jpeg', 4, 50.0, 250.0, 'Entre-Ijuís', 'RS', 'FACIL', 1);
 
 INSERT INTO reservas (status, usuario_id, cabana_id, preco_total, data_check_in, data_check_out)
-VALUES  ('CONFIRMADA', 1, 1, 1800.0, '2025-09-11', '2024-09-14'),
+VALUES  ('CONFIRMADA', 1, 1, 1800.0, '2025-09-11', '2025-09-14'),
         ('CONFIRMADA', 2, 3, 750.0, '2025-10-05', '2025-10-07'),
         ('CONFIRMADA', 1, 6, 700.0, '2025-12-20', '2025-12-22'),
-        ('CANCELADA', 1, 1, 480.0, '2025-09-02', '2024-09-03'),
+        ('CANCELADA', 1, 1, 480.0, '2025-09-02', '2025-09-03'),
         ('CANCELADA', 3, 4, 900.0, '2025-11-01', '2025-11-03');

@@ -90,17 +90,12 @@ public class CabanaService implements ICabanaService {
         if (!(principal instanceof Usuario)) {
             throw new RuntimeException("Usuário não encontrado no contexto de segurança");
         }
-        Usuario usuario = (Usuario) principal;
 
         Cabana cabanaExistente = cabanaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Cabana não encontrada com ID: " + id));
 
         // atualiza campos se fornecidos
         if (cabanaRequest.nome() != null) {
-            // verifica se o mesmo proprietario ja tem cabana com esse nome
-            if (cabanaRepository.existsByNomeAndProprietario(cabanaRequest.nome(), usuario)) {
-                throw new RuntimeException("Você já possui uma cabana com o nome: " + cabanaRequest.nome());
-            }
             cabanaExistente.setNome(cabanaRequest.nome());
         }
 

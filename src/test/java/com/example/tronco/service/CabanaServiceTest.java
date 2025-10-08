@@ -373,7 +373,6 @@ public class CabanaServiceTest {
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getPrincipal()).thenReturn(proprietario);
         when(cabanaRepository.findById(1L)).thenReturn(Optional.of(cabana));
-        when(cabanaRepository.existsByNomeAndProprietario(anyString(), any(Usuario.class))).thenReturn(false);
         when(cabanaRepository.save(any(Cabana.class))).thenReturn(cabana);
         
         // quando
@@ -411,20 +410,6 @@ public class CabanaServiceTest {
     }
 
     @Test
-    void updateCabana_ShouldThrowException_WhenNomeAlreadyExists() {
-        // dado que
-        when(securityContext.getAuthentication()).thenReturn(authentication);
-        when(authentication.getPrincipal()).thenReturn(proprietario);
-        when(cabanaRepository.findById(1L)).thenReturn(Optional.of(cabana));
-        when(cabanaRepository.existsByNomeAndProprietario(anyString(), any(Usuario.class))).thenReturn(true);
-        
-        // quando e entao
-        RuntimeException exception = assertThrows(RuntimeException.class, 
-            () -> cabanaService.updateCabana(1L, cabanaRequestDTO));
-        assertTrue(exception.getMessage().contains("Você já possui uma cabana com o nome"));
-    }
-
-    @Test
     void updateCabana_ShouldUpdateOnlyProvidedFields() {
         // dado que
         CabanaRequestDTO partialUpdate = new CabanaRequestDTO(
@@ -442,7 +427,6 @@ public class CabanaServiceTest {
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getPrincipal()).thenReturn(proprietario);
         when(cabanaRepository.findById(1L)).thenReturn(Optional.of(cabana));
-        when(cabanaRepository.existsByNomeAndProprietario(anyString(), any(Usuario.class))).thenReturn(false);
         when(cabanaRepository.save(any(Cabana.class))).thenReturn(cabana);
         
         // quando

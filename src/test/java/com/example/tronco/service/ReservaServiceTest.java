@@ -118,6 +118,9 @@ public class ReservaServiceTest {
 
     @Test
     void getReservaById_ShouldReturnReserva_WhenExists() {
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getPrincipal()).thenReturn(usuario);
+
         // dado que
         when(reservaRepository.findById(1L)).thenReturn(Optional.of(reserva));
 
@@ -264,6 +267,10 @@ public class ReservaServiceTest {
 
     @Test
     void updateReserva_ShouldUpdateReserva_WhenValidData() {
+
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getPrincipal()).thenReturn(usuario);
+
         // dado que
         Reserva futureReserva = new Reserva();
         futureReserva.setId(1L);
@@ -280,9 +287,8 @@ public class ReservaServiceTest {
 
         ReservaRequestDTO updateRequest = new ReservaRequestDTO(
                 1L,
-                LocalDate.now().plusDays(12), 
-                LocalDate.now().plusDays(17)
-        );
+                LocalDate.now().plusDays(12),
+                LocalDate.now().plusDays(17));
 
         // quando
         ReservaResponseDTO result = reservaService.updateReserva(1L, updateRequest);
@@ -295,6 +301,10 @@ public class ReservaServiceTest {
 
     @Test
     void updateReserva_ShouldThrowException_WhenReservaNotFound() {
+
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getPrincipal()).thenReturn(usuario);
+
         // dado que
         when(reservaRepository.findById(1L)).thenReturn(Optional.empty());
 
@@ -306,6 +316,10 @@ public class ReservaServiceTest {
 
     @Test
     void updateReserva_ShouldThrowException_WhenReservaNotConfirmed() {
+
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getPrincipal()).thenReturn(usuario);
+
         // dado que
         reserva.setStatus(StatusReserva.CANCELADA);
         when(reservaRepository.findById(1L)).thenReturn(Optional.of(reserva));
@@ -318,6 +332,10 @@ public class ReservaServiceTest {
 
     @Test
     void cancelReserva_ShouldCancelReserva_WhenExists() {
+
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getPrincipal()).thenReturn(usuario);
+
         // dado que
         when(reservaRepository.findById(1L)).thenReturn(Optional.of(reserva));
         when(reservaRepository.save(any(Reserva.class))).thenReturn(reserva);
@@ -333,6 +351,10 @@ public class ReservaServiceTest {
 
     @Test
     void cancelReserva_ShouldThrowException_WhenReservaNotFound() {
+
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getPrincipal()).thenReturn(usuario);
+
         // dado que
         when(reservaRepository.findById(1L)).thenReturn(Optional.empty());
 
@@ -344,6 +366,10 @@ public class ReservaServiceTest {
 
     @Test
     void cancelReserva_ShouldThrowException_WhenAlreadyCancelled() {
+
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getPrincipal()).thenReturn(usuario);
+
         // dado que
         reserva.setStatus(StatusReserva.CANCELADA);
         when(reservaRepository.findById(1L)).thenReturn(Optional.of(reserva));
@@ -356,6 +382,10 @@ public class ReservaServiceTest {
 
     @Test
     void deleteReserva_ShouldDeleteReserva_WhenExists() {
+
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getPrincipal()).thenReturn(usuario);
+
         // dado que
         when(reservaRepository.findById(1L)).thenReturn(Optional.of(reserva));
 
@@ -369,6 +399,9 @@ public class ReservaServiceTest {
 
     @Test
     void deleteReserva_ShouldThrowException_WhenNotExists() {
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getPrincipal()).thenReturn(usuario);
+
         // dado que
         when(reservaRepository.findById(1L)).thenReturn(Optional.empty());
 

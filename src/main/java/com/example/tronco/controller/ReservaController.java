@@ -2,6 +2,7 @@ package com.example.tronco.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,7 +19,6 @@ import com.example.tronco.dto.ReservaResponseDTO;
 import com.example.tronco.service.IReservaService;
 
 import java.util.List;
-
 
 @RestController
 @RequestMapping("/api/v1/reservas")
@@ -42,16 +42,16 @@ public class ReservaController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
     public ResponseEntity<?> getReservaById(@PathVariable Long id) {
         try {
             ReservaResponseDTO reserva = reservaService.getReservaById(id);
             return new ResponseEntity<>(reserva, HttpStatus.OK);
+        } catch (AccessDeniedException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.FORBIDDEN);
         } catch (RuntimeException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.NOT_FOUND);
         }
     }
-
 
     @GetMapping("/usuario/{id}")
     @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
@@ -65,7 +65,6 @@ public class ReservaController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
     public ResponseEntity<?> createReserva(@RequestBody ReservaRequestDTO reservaRequest) {
         try {
             ReservaResponseDTO reservaResponse = reservaService.createReserva(reservaRequest);
@@ -76,37 +75,39 @@ public class ReservaController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
     public ResponseEntity<?> updateReserva(@PathVariable Long id, @RequestBody ReservaRequestDTO reservaRequest) {
         try {
             ReservaResponseDTO reservaResponse = reservaService.updateReserva(id, reservaRequest);
             return new ResponseEntity<>(reservaResponse, HttpStatus.OK);
+        } catch (AccessDeniedException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.FORBIDDEN);
         } catch (RuntimeException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.BAD_REQUEST);
         }
     }
 
     @PutMapping("/cancel/{id}")
-    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
     public ResponseEntity<?> cancelReserva(@PathVariable Long id) {
         try {
             ReservaResponseDTO reservaResponse = reservaService.cancelReserva(id);
             return new ResponseEntity<>(reservaResponse, HttpStatus.OK);
+        } catch (AccessDeniedException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.FORBIDDEN);
         } catch (RuntimeException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.BAD_REQUEST);
         }
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
     public ResponseEntity<?> deleteReserva(@PathVariable Long id) {
         try {
             reservaService.deleteReserva(id);
             return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+        } catch (AccessDeniedException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.FORBIDDEN);
         } catch (RuntimeException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.NOT_FOUND);
         }
     }
-    
-    
+
 }

@@ -7,11 +7,13 @@ import java.util.stream.Collectors;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import com.example.tronco.entity.Reserva;
 import com.example.tronco.entity.StatusReserva;
 import com.example.tronco.entity.Usuario;
+import com.example.tronco.entity.Role;
 import com.example.tronco.entity.Cabana;
 import com.example.tronco.dto.ReservaRequestDTO;
 import com.example.tronco.dto.ReservaResponseDTO;
@@ -41,6 +43,14 @@ public class ReservaService implements IReservaService {
     public ReservaResponseDTO getReservaById(Long id) {
         Reserva reserva = reservaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Reserva com ID " + id + " não encontrada"));
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Usuario currentUser = (Usuario) authentication.getPrincipal();
+
+        if (!currentUser.getRole().equals(Role.ADMIN) &&
+                !reserva.getUsuario().getId().equals(currentUser.getId())) {
+            throw new AccessDeniedException("Acesso negado");
+        }
 
         return ReservaMapper.toDTO(reserva);
     }
@@ -117,11 +127,20 @@ public class ReservaService implements IReservaService {
 
     @Override
     public ReservaResponseDTO updateReserva(Long id, ReservaRequestDTO reservaRequest) {
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Usuario currentUser = (Usuario) authentication.getPrincipal();
+
         Reserva reservaExistente = reservaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Reserva com ID " + id + " não encontrada"));
 
         if (reservaExistente.getStatus() != StatusReserva.CONFIRMADA) {
             throw new RuntimeException("Somente reservas confirmadas podem ser atualizadas.");
+        }
+
+        if (!currentUser.getRole().equals(Role.ADMIN) &&
+                !reservaExistente.getUsuario().getId().equals(currentUser.getId())) {
+            throw new AccessDeniedException("Acesso negado");
         }
 
         LocalDate hoje = LocalDate.now();
@@ -176,8 +195,17 @@ public class ReservaService implements IReservaService {
 
     @Override
     public ReservaResponseDTO cancelReserva(Long id) {
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Usuario currentUser = (Usuario) authentication.getPrincipal();
+
         Reserva reserva = reservaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Reserva com ID " + id + " não encontrada"));
+
+        if (!currentUser.getRole().equals(Role.ADMIN) &&
+                !reserva.getUsuario().getId().equals(currentUser.getId())) {
+            throw new AccessDeniedException("Acesso negado");
+        }
 
         if (reserva.getStatus() == StatusReserva.CANCELADA) {
             throw new RuntimeException("A reserva já está cancelada.");
@@ -191,8 +219,17 @@ public class ReservaService implements IReservaService {
 
     @Override
     public void deleteReserva(Long id) {
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Usuario currentUser = (Usuario) authentication.getPrincipal();
+
         Reserva reserva = reservaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Reserva com ID " + id + " não encontrada"));
+
+        if (!currentUser.getRole().equals(Role.ADMIN) &&
+                !reserva.getUsuario().getId().equals(currentUser.getId())) {
+            throw new AccessDeniedException("Acesso negado");
+        }
 
         reservaRepository.delete(reserva);
     }

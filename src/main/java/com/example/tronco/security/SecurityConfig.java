@@ -42,7 +42,6 @@ public class SecurityConfig {
             .authorizeHttpRequests(authorize -> authorize
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/cabanas/**").permitAll()
-                // .requestMatchers(HttpMethod.GET, "/api/v1/cabanas/disponiveis").permitAll()
                 .requestMatchers("/h2-console/**").permitAll()
                 .requestMatchers("/images/**").permitAll()
                 .requestMatchers("/").permitAll()
@@ -65,8 +64,6 @@ public class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(List.of(
-            // "http://localhost:5173",
-            // "http://localhost:3000",
             System.getenv("FRONTEND_URL") != null ? System.getenv("FRONTEND_URL") : "http://localhost:5173"
 
         ));

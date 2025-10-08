@@ -2,6 +2,7 @@ package com.example.tronco.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -19,7 +20,6 @@ import com.example.tronco.dto.CabanaResponseDTO;
 import com.example.tronco.service.ICabanaService;
 
 import java.util.List;
-
 
 @RestController
 @RequestMapping("/api/v1/cabanas")
@@ -42,7 +42,6 @@ public class CabanaController {
     }
 
     @GetMapping("/{id}")
-    // @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
     public ResponseEntity<?> getCabanasById(@PathVariable Long id) {
         try {
             CabanaResponseDTO cabana = cabanaService.getCabanaById(id);
@@ -54,12 +53,12 @@ public class CabanaController {
 
     @GetMapping("/search")
     public ResponseEntity<?> searchCabanas(
-        @RequestParam(required = false) String nome,
-        @RequestParam(required = false) String cidade,
-        @RequestParam(required = false) String estado) {
+            @RequestParam(required = false) String nome,
+            @RequestParam(required = false) String cidade,
+            @RequestParam(required = false) String estado) {
         try {
             List<CabanaResponseDTO> cabanas;
-            
+
             if (nome != null && !nome.trim().isEmpty()) {
                 cabanas = cabanaService.getCabanasByNome(nome.trim());
             } else if (cidade != null && !cidade.trim().isEmpty()) {
@@ -69,7 +68,7 @@ public class CabanaController {
             } else {
                 cabanas = cabanaService.getAllCabanas();
             }
-            
+
             return new ResponseEntity<>(cabanas, HttpStatus.OK);
         } catch (RuntimeException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.NOT_FOUND);
@@ -108,25 +107,27 @@ public class CabanaController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
     public ResponseEntity<?> updateCabana(@PathVariable Long id, @ModelAttribute CabanaRequestDTO cabanaRequestDTO) {
         try {
             CabanaResponseDTO updatedCabana = cabanaService.updateCabana(id, cabanaRequestDTO);
             return new ResponseEntity<>(updatedCabana, HttpStatus.OK);
+        } catch (AccessDeniedException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.FORBIDDEN);
         } catch (RuntimeException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.BAD_REQUEST);
         }
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
     public ResponseEntity<?> deleteCabana(@PathVariable Long id) {
         try {
             cabanaService.deleteCabana(id);
             return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+        } catch (AccessDeniedException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.FORBIDDEN);
         } catch (RuntimeException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.NOT_FOUND);
         }
     }
-    
+
 }

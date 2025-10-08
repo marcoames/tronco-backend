@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import com.example.tronco.dto.CabanaResponseDTO;
 import com.example.tronco.entity.Cabana;
 import com.example.tronco.entity.NivelAcesso;
 import com.example.tronco.entity.Reserva;
+import com.example.tronco.entity.Role;
 import com.example.tronco.entity.StatusReserva;
 import com.example.tronco.entity.Usuario;
 import com.example.tronco.mapper.CabanaMapper;
@@ -91,8 +93,15 @@ public class CabanaService implements ICabanaService {
             throw new RuntimeException("Usuário não encontrado no contexto de segurança");
         }
 
+        Usuario currentUser = (Usuario) principal;
+
         Cabana cabanaExistente = cabanaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Cabana não encontrada com ID: " + id));
+
+        if (!currentUser.getRole().equals(Role.ADMIN) &&
+                !cabanaExistente.getProprietario().getId().equals(currentUser.getId())) {
+            throw new AccessDeniedException("Acesso negado");
+        }
 
         // atualiza campos se fornecidos
         if (cabanaRequest.nome() != null) {
@@ -151,9 +160,18 @@ public class CabanaService implements ICabanaService {
 
     @Override
     public void deleteCabana(Long id) {
-        if (!cabanaRepository.existsById(id)) {
-            throw new RuntimeException("Cabana não encontrada com ID: " + id);
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Usuario currentUser = (Usuario) authentication.getPrincipal();
+
+        Cabana cabana = cabanaRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Cabana não encontrada com ID: " + id));
+
+        if (!currentUser.getRole().equals(Role.ADMIN) &&
+                !cabana.getProprietario().getId().equals(currentUser.getId())) {
+            throw new AccessDeniedException("Acesso negado");
         }
+
         cabanaRepository.deleteById(id);
     }
 
@@ -215,26 +233,24 @@ public class CabanaService implements ICabanaService {
     public List<CabanaResponseDTO> getAvailableCabanas(String dataInicio, String dataFim) {
         LocalDate dataCheckIn = LocalDate.parse(dataInicio);
         LocalDate dataCheckOut = LocalDate.parse(dataFim);
-        
+
         if (!dataCheckOut.isAfter(dataCheckIn)) {
             throw new RuntimeException("Data de check-out deve ser posterior ao check-in");
         }
-        
+
         List<Cabana> cabanasDisponiveis = cabanaRepository.findAll().stream()
-            .filter(cabana -> {
-                List<Reserva> reservasConfirmadas = reservaRepository.findByCabanaId(cabana.getId())
-                    .stream()
-                    .filter(reserva -> reserva.getStatus() == StatusReserva.CONFIRMADA)
-                    .collect(Collectors.toList());
-                
-                return reservasConfirmadas.stream()
-                    .noneMatch(reserva -> 
-                        dataCheckIn.isBefore(reserva.getDataCheckOut()) && 
-                        dataCheckOut.isAfter(reserva.getDataCheckIn())
-                    );
-            })
-            .collect(Collectors.toList());
-        
+                .filter(cabana -> {
+                    List<Reserva> reservasConfirmadas = reservaRepository.findByCabanaId(cabana.getId())
+                            .stream()
+                            .filter(reserva -> reserva.getStatus() == StatusReserva.CONFIRMADA)
+                            .collect(Collectors.toList());
+
+                    return reservasConfirmadas.stream()
+                            .noneMatch(reserva -> dataCheckIn.isBefore(reserva.getDataCheckOut()) &&
+                                    dataCheckOut.isAfter(reserva.getDataCheckIn()));
+                })
+                .collect(Collectors.toList());
+
         return cabanasDisponiveis.stream()
                 .map(CabanaMapper::toDTO)
                 .collect(Collectors.toList());

@@ -21,8 +21,12 @@ import com.example.tronco.service.ICabanaService;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
 @RequestMapping("/api/v1/cabanas")
+@Tag(name = "Cabanas", description = "Consulta e gerenciamento de cabanas")
 public class CabanaController {
 
     private final ICabanaService cabanaService;
@@ -87,6 +91,7 @@ public class CabanaController {
 
     @GetMapping("/usuario/{id}")
     @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<?> getCabanasByUsuarioId(@PathVariable Long id) {
         try {
             List<CabanaResponseDTO> cabanas = cabanaService.getCabanasByUsuarioId(id);
@@ -97,6 +102,7 @@ public class CabanaController {
     }
 
     @PostMapping
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<?> createCabana(@ModelAttribute CabanaRequestDTO cabinRequest) {
         try {
             CabanaResponseDTO cabinResponse = cabanaService.createCabana(cabinRequest);
@@ -107,6 +113,7 @@ public class CabanaController {
     }
 
     @PutMapping("/{id}")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<?> updateCabana(@PathVariable Long id, @ModelAttribute CabanaRequestDTO cabanaRequestDTO) {
         try {
             CabanaResponseDTO updatedCabana = cabanaService.updateCabana(id, cabanaRequestDTO);
@@ -119,6 +126,7 @@ public class CabanaController {
     }
 
     @DeleteMapping("/{id}")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<?> deleteCabana(@PathVariable Long id) {
         try {
             cabanaService.deleteCabana(id);

@@ -20,8 +20,13 @@ import com.example.tronco.service.IReservaService;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
 @RequestMapping("/api/v1/reservas")
+@Tag(name = "Reservas", description = "Criação e gerenciamento de reservas")
+@SecurityRequirement(name = "bearerAuth")
 public class ReservaController {
 
     private final IReservaService reservaService;

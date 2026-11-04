@@ -18,9 +18,14 @@ import com.example.tronco.service.IUsuarioService;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 
 @RestController
 @RequestMapping("/api/v1/usuarios")
+@Tag(name = "Usuários", description = "Consulta e gerenciamento de usuários")
+@SecurityRequirement(name = "bearerAuth")
 public class UsuarioController {
     
     private final IUsuarioService usuarioService;

@@ -1,5 +1,6 @@
 package com.example.tronco.entity;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import jakarta.persistence.*;
@@ -29,7 +30,8 @@ public class Reserva {
     @JoinColumn(name = "cabana_id", nullable = false)
     private Cabana cabana;
 
-    private double precoTotal;
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal precoTotal;
 
     @Column(nullable = false)
     private LocalDate dataCheckIn;

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.math.BigDecimal;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -70,7 +71,7 @@ public class ReservaServiceTest {
         cabana.setImagemUrl("images/lago.jpg");
         cabana.setCapacidade(10);
         cabana.setArea(200.0);
-        cabana.setPreco(100.0);
+        cabana.setPreco(new BigDecimal("100.00"));
         cabana.setCidade("Cerro Largo");
         cabana.setEstado("RS");
         cabana.setNivelAcesso(NivelAcesso.FACIL);
@@ -81,16 +82,17 @@ public class ReservaServiceTest {
         reserva.setId(1L);
         reserva.setUsuario(usuario);
         reserva.setCabana(cabana);
-        reserva.setDataCheckIn(LocalDate.of(2024, 6, 1));
-        reserva.setDataCheckOut(LocalDate.of(2024, 6, 5));
+        LocalDate reservationStart = LocalDate.now().plusDays(40);
+        reserva.setDataCheckIn(reservationStart);
+        reserva.setDataCheckOut(reservationStart.plusDays(4));
         reserva.setStatus(StatusReserva.CONFIRMADA);
-        reserva.setPrecoTotal(400.0);
+        reserva.setPrecoTotal(new BigDecimal("400.00"));
 
         // setup reservaRequestDTO
         reservaRequestDTO = new ReservaRequestDTO(
                 1L,
-                LocalDate.of(2024, 7, 1),
-                LocalDate.of(2024, 7, 5));
+                reservationStart.plusDays(10),
+                reservationStart.plusDays(14));
 
         // setup security context
         SecurityContextHolder.setContext(securityContext);
@@ -148,7 +150,7 @@ public class ReservaServiceTest {
     void getReservasByUsuarioId_ShouldReturnReservas_WhenExists() {
         // dado que
         List<Reserva> reservas = Arrays.asList(reserva);
-        when(reservaRepository.findAll()).thenReturn(reservas);
+        when(reservaRepository.findByUsuarioId(1L)).thenReturn(reservas);
 
         // quando
         List<ReservaResponseDTO> result = reservaService.getReservasByUsuarioId(1L);
@@ -156,13 +158,13 @@ public class ReservaServiceTest {
         // entao
         assertNotNull(result);
         assertEquals(1, result.size());
-        verify(reservaRepository).findAll();
+        verify(reservaRepository).findByUsuarioId(1L);
     }
 
     @Test
     void getReservasByUsuarioId_ShouldThrowException_WhenNotFound() {
         // dado que
-        when(reservaRepository.findAll()).thenReturn(Arrays.asList());
+        when(reservaRepository.findByUsuarioId(1L)).thenReturn(Arrays.asList());
 
         // quando e entao
         RuntimeException exception = assertThrows(RuntimeException.class,
@@ -201,8 +203,10 @@ public class ReservaServiceTest {
         // dado que
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getPrincipal()).thenReturn(usuario);
-        when(cabanaRepository.findById(1L)).thenReturn(Optional.of(cabana));
-        when(reservaRepository.findByCabanaId(1L)).thenReturn(Arrays.asList());
+        when(cabanaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cabana));
+        when(reservaRepository.findOverlappingReservations(
+                eq(1L), eq(StatusReserva.CONFIRMADA), any(LocalDate.class), any(LocalDate.class), isNull()))
+                .thenReturn(Arrays.asList());
         when(reservaRepository.save(any(Reserva.class))).thenReturn(reserva);
 
         // quando
@@ -210,7 +214,8 @@ public class ReservaServiceTest {
 
         // entao
         assertNotNull(result);
-        verify(cabanaRepository).findById(1L);
+        assertEquals(new BigDecimal("400.00"), result.precoTotal());
+        verify(cabanaRepository).findByIdForUpdate(1L);
         verify(reservaRepository).save(any(Reserva.class));
     }
 
@@ -219,7 +224,7 @@ public class ReservaServiceTest {
         // dado que
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getPrincipal()).thenReturn(usuario);
-        when(cabanaRepository.findById(1L)).thenReturn(Optional.empty());
+        when(cabanaRepository.findByIdForUpdate(1L)).thenReturn(Optional.empty());
 
         // quando e entao
         RuntimeException exception = assertThrows(RuntimeException.class,
@@ -232,37 +237,48 @@ public class ReservaServiceTest {
         // dado que
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getPrincipal()).thenReturn(usuario);
-        when(cabanaRepository.findById(1L)).thenReturn(Optional.of(cabana));
-        when(reservaRepository.findByCabanaId(1L)).thenReturn(Arrays.asList(reserva));
+        when(cabanaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cabana));
+        when(reservaRepository.findOverlappingReservations(
+                eq(1L), eq(StatusReserva.CONFIRMADA), any(LocalDate.class), any(LocalDate.class), isNull()))
+                .thenReturn(Arrays.asList(reserva));
 
         ReservaRequestDTO conflictingRequest = new ReservaRequestDTO(
                 1L,
-                LocalDate.of(2024, 6, 3),
-                LocalDate.of(2024, 6, 7));
+                reserva.getDataCheckIn().plusDays(2),
+                reserva.getDataCheckOut().plusDays(2));
 
         // quando e entao
-        RuntimeException exception = assertThrows(RuntimeException.class,
+        ResourceConflictException exception = assertThrows(ResourceConflictException.class,
                 () -> reservaService.createReserva(conflictingRequest));
         assertEquals("A cabana já está reservada nesse período.", exception.getMessage());
     }
 
     @Test
     void createReserva_ShouldThrowException_WhenInvalidDates() {
-        // dado que
-        when(securityContext.getAuthentication()).thenReturn(authentication);
-        when(authentication.getPrincipal()).thenReturn(usuario);
-        when(cabanaRepository.findById(1L)).thenReturn(Optional.of(cabana));
-        when(reservaRepository.findByCabanaId(1L)).thenReturn(Arrays.asList());
-
         ReservaRequestDTO invalidRequest = new ReservaRequestDTO(
                 1L,
-                LocalDate.of(2024, 7, 5),
-                LocalDate.of(2024, 7, 5));
+                LocalDate.now().plusDays(10),
+                LocalDate.now().plusDays(10));
 
         // quando e entao
-        RuntimeException exception = assertThrows(RuntimeException.class,
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                 () -> reservaService.createReserva(invalidRequest));
-        assertEquals("O período de estadia deve ser de pelo menos 1 dia", exception.getMessage());
+        assertEquals("Data de check-out deve ser posterior ao check-in.", exception.getMessage());
+    }
+
+    @Test
+    void createReserva_ShouldRejectPastCheckIn() {
+        ReservaRequestDTO pastRequest = new ReservaRequestDTO(
+                1L,
+                LocalDate.now().minusDays(1),
+                LocalDate.now().plusDays(1));
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> reservaService.createReserva(pastRequest));
+
+        assertEquals("A data de check-in não pode estar no passado.", exception.getMessage());
+        verifyNoInteractions(cabanaRepository, reservaRepository);
     }
 
     @Test
@@ -279,10 +295,13 @@ public class ReservaServiceTest {
         futureReserva.setDataCheckIn(LocalDate.now().plusDays(100)); // 100 dias no futuro
         futureReserva.setDataCheckOut(LocalDate.now().plusDays(150));
         futureReserva.setStatus(StatusReserva.CONFIRMADA);
-        futureReserva.setPrecoTotal(1000.0);
+        futureReserva.setPrecoTotal(new BigDecimal("1000.00"));
 
         when(reservaRepository.findById(1L)).thenReturn(Optional.of(futureReserva));
-        when(reservaRepository.findByCabanaId(1L)).thenReturn(Arrays.asList());
+        when(cabanaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cabana));
+        when(reservaRepository.findOverlappingReservations(
+                eq(1L), eq(StatusReserva.CONFIRMADA), any(LocalDate.class), any(LocalDate.class), eq(1L)))
+                .thenReturn(Arrays.asList());
         when(reservaRepository.save(any(Reserva.class))).thenReturn(futureReserva);
 
         ReservaRequestDTO updateRequest = new ReservaRequestDTO(
@@ -295,6 +314,7 @@ public class ReservaServiceTest {
 
         // entao
         assertNotNull(result);
+        assertEquals(new BigDecimal("500.00"), result.precoTotal());
         verify(reservaRepository).findById(1L);
         verify(reservaRepository).save(any(Reserva.class));
     }

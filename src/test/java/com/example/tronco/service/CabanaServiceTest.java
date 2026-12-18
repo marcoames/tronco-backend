@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.math.BigDecimal;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,11 +32,7 @@ import com.example.tronco.entity.StatusReserva;
 import com.example.tronco.repository.CabanaRepository;
 import com.example.tronco.repository.ReservaRepository;
 
-import java.io.IOException;
 import java.time.LocalDate;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.Files;
 
 @ExtendWith(MockitoExtension.class)
 public class CabanaServiceTest {
@@ -54,6 +51,9 @@ public class CabanaServiceTest {
 
     @Mock
     private MultipartFile mockFile;
+
+    @Mock
+    private CabanaImageStorageService imageStorageService;
 
     @InjectMocks
     private CabanaService cabanaService;
@@ -80,7 +80,7 @@ public class CabanaServiceTest {
         cabana.setImagemUrl("images/lago.jpg");
         cabana.setCapacidade(10);
         cabana.setArea(200.0);
-        cabana.setPreco(500.0);
+        cabana.setPreco(new BigDecimal("500.00"));
         cabana.setCidade("Cerro Largo");
         cabana.setEstado("RS");
         cabana.setNivelAcesso(NivelAcesso.FACIL);
@@ -94,7 +94,7 @@ public class CabanaServiceTest {
         reserva.setDataCheckIn(LocalDate.of(2024, 6, 1));
         reserva.setDataCheckOut(LocalDate.of(2024, 6, 5));
         reserva.setStatus(StatusReserva.CONFIRMADA);
-        reserva.setPrecoTotal(2000.0);
+        reserva.setPrecoTotal(new BigDecimal("2000.00"));
 
         // setup cabanaRequestDTO
         cabanaRequestDTO = new CabanaRequestDTO(
@@ -103,7 +103,7 @@ public class CabanaServiceTest {
                 mockFile,
                 8,
                 150.0,
-                300.0,
+                new BigDecimal("300.00"),
                 "Cerro Largo",
                 "RS",
                 "MEDIO");
@@ -115,27 +115,6 @@ public class CabanaServiceTest {
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
-        // limpar apenas arquivos de teste
-        try {
-            Path uploadsPath = Paths.get("uploads/images");
-            if (Files.exists(uploadsPath)) {
-                Files.list(uploadsPath)
-                        .filter(path -> {
-                            String fileName = path.getFileName().toString();
-                            // remove apenas arquivos que parecem ser de teste
-                            return fileName.matches("[0-9a-f-]+_test-image\\.jpg");
-                        })
-                        .forEach(path -> {
-                            try {
-                                Files.delete(path);
-                            } catch (IOException e) {
-                                // ignora
-                            }
-                        });
-            }
-        } catch (IOException e) {
-            // ignora
-        }
     }
 
     @Test
@@ -170,13 +149,12 @@ public class CabanaServiceTest {
     }
 
     @Test
-    void createCabana_ShouldCreateCabana_WhenValidData() throws Exception {
+    void createCabana_ShouldCreateCabana_WhenValidData() {
         // dado que
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getPrincipal()).thenReturn(proprietario);
         when(cabanaRepository.existsByNomeAndProprietario(anyString(), any(Usuario.class))).thenReturn(false);
-        when(mockFile.getOriginalFilename()).thenReturn("test-image.jpg");
-        when(mockFile.getInputStream()).thenReturn(java.io.InputStream.nullInputStream());
+        when(imageStorageService.store(mockFile)).thenReturn("images/test-image.jpg");
         when(cabanaRepository.save(any(Cabana.class))).thenReturn(cabana);
 
         // quando
@@ -199,7 +177,7 @@ public class CabanaServiceTest {
         // quando e entao
         RuntimeException exception = assertThrows(RuntimeException.class,
                 () -> cabanaService.createCabana(cabanaRequestDTO));
-        assertTrue(exception.getMessage().contains("Você já possui uma cabana com o nome"));
+        assertTrue(exception.getMessage().contains("Você já possui uma cabana com esse nome"));
     }
 
     @Test
@@ -215,13 +193,12 @@ public class CabanaServiceTest {
     }
 
     @Test
-    void createCabana_ShouldThrowException_WhenImageUploadFails() throws Exception {
+    void createCabana_ShouldThrowException_WhenImageUploadFails() {
         // dado que
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getPrincipal()).thenReturn(proprietario);
         when(cabanaRepository.existsByNomeAndProprietario(anyString(), any(Usuario.class))).thenReturn(false);
-        when(mockFile.getOriginalFilename()).thenReturn("test-image.jpg");
-        when(mockFile.getInputStream()).thenThrow(new RuntimeException("IO Error"));
+        when(imageStorageService.store(mockFile)).thenThrow(new IllegalArgumentException("Invalid image"));
 
         // quando e entao
         RuntimeException exception = assertThrows(RuntimeException.class,
@@ -372,6 +349,7 @@ public class CabanaServiceTest {
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getPrincipal()).thenReturn(proprietario);
         when(cabanaRepository.findById(1L)).thenReturn(Optional.of(cabana));
+        when(imageStorageService.store(mockFile)).thenReturn("images/new-image.jpg");
         when(cabanaRepository.save(any(Cabana.class))).thenReturn(cabana);
 
         // quando
@@ -380,6 +358,7 @@ public class CabanaServiceTest {
         // entao
         assertNotNull(result);
         verify(cabanaRepository).findById(1L);
+        verify(imageStorageService).store(mockFile);
         verify(cabanaRepository).save(any(Cabana.class));
     }
 
@@ -417,7 +396,7 @@ public class CabanaServiceTest {
                 null, // não atualiza imagem
                 null, // não atualiza capacidade
                 null, // não atualiza área
-                600.0, // atualiza preço
+                new BigDecimal("600.00"), // atualiza preço
                 null, // não atualiza cidade
                 null, // não atualiza estado
                 null // não atualiza nível
@@ -451,7 +430,8 @@ public class CabanaServiceTest {
 
         // entao
         verify(cabanaRepository).findById(1L);
-        verify(cabanaRepository).deleteById(1L);
+        verify(reservaRepository).existsByCabanaId(1L);
+        verify(cabanaRepository).delete(cabana);
     }
 
     @Test
@@ -470,78 +450,95 @@ public class CabanaServiceTest {
     }
 
     @Test
+    void deleteCabana_ShouldRejectWhenReservationsExist() {
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getPrincipal()).thenReturn(proprietario);
+        when(cabanaRepository.findById(1L)).thenReturn(Optional.of(cabana));
+        when(reservaRepository.existsByCabanaId(1L)).thenReturn(true);
+
+        assertThrows(ResourceConflictException.class, () -> cabanaService.deleteCabana(1L));
+
+        verify(cabanaRepository, never()).delete(any(Cabana.class));
+    }
+
+    @Test
     void getAvailableCabanas_ShouldReturnAvailableCabanas_WhenValidDates() {
         // dado que
         List<Cabana> allCabanas = Arrays.asList(cabana);
-        when(cabanaRepository.findAll()).thenReturn(allCabanas);
-        when(reservaRepository.findByCabanaId(1L)).thenReturn(Arrays.asList());
+        when(cabanaRepository.findAvailableBetween(
+                LocalDate.of(2024, 7, 1),
+                LocalDate.of(2024, 7, 5),
+                StatusReserva.CONFIRMADA)).thenReturn(allCabanas);
 
         // quando
-        List<CabanaResponseDTO> result = cabanaService.getAvailableCabanas("2024-07-01", "2024-07-05");
+        List<CabanaResponseDTO> result = cabanaService.getAvailableCabanas(
+                LocalDate.of(2024, 7, 1), LocalDate.of(2024, 7, 5));
 
         // entao
         assertNotNull(result);
         assertEquals(1, result.size());
-        verify(cabanaRepository).findAll();
-        verify(reservaRepository).findByCabanaId(1L);
+        verify(cabanaRepository).findAvailableBetween(
+                LocalDate.of(2024, 7, 1),
+                LocalDate.of(2024, 7, 5),
+                StatusReserva.CONFIRMADA);
     }
 
     @Test
     void getAvailableCabanas_ShouldReturnEmptyList_WhenCabanaNotAvailable() {
         // dado que
-        List<Cabana> allCabanas = Arrays.asList(cabana);
-        List<Reserva> reservas = Arrays.asList(reserva);
-        when(cabanaRepository.findAll()).thenReturn(allCabanas);
-        when(reservaRepository.findByCabanaId(1L)).thenReturn(reservas);
+        when(cabanaRepository.findAvailableBetween(
+                LocalDate.of(2024, 6, 2),
+                LocalDate.of(2024, 6, 4),
+                StatusReserva.CONFIRMADA)).thenReturn(List.of());
 
         // quando
-        List<CabanaResponseDTO> result = cabanaService.getAvailableCabanas("2024-06-02", "2024-06-04");
+        List<CabanaResponseDTO> result = cabanaService.getAvailableCabanas(
+                LocalDate.of(2024, 6, 2), LocalDate.of(2024, 6, 4));
 
         // entao
         assertNotNull(result);
         assertEquals(0, result.size());
-        verify(cabanaRepository).findAll();
-        verify(reservaRepository).findByCabanaId(1L);
+        verify(cabanaRepository).findAvailableBetween(
+                LocalDate.of(2024, 6, 2),
+                LocalDate.of(2024, 6, 4),
+                StatusReserva.CONFIRMADA);
     }
 
     @Test
     void getAvailableCabanas_ShouldThrowException_WhenInvalidDateRange() {
         // quando e entao
         RuntimeException exception = assertThrows(RuntimeException.class,
-                () -> cabanaService.getAvailableCabanas("2024-07-05", "2024-07-01"));
-        assertEquals("Data de check-out deve ser posterior ao check-in", exception.getMessage());
+                () -> cabanaService.getAvailableCabanas(LocalDate.of(2024, 7, 5), LocalDate.of(2024, 7, 1)));
+        assertEquals("Data de check-out deve ser posterior ao check-in.", exception.getMessage());
     }
 
     @Test
     void getAvailableCabanas_ShouldThrowException_WhenSameDates() {
         // quando e entao
         RuntimeException exception = assertThrows(RuntimeException.class,
-                () -> cabanaService.getAvailableCabanas("2024-07-01", "2024-07-01"));
-        assertEquals("Data de check-out deve ser posterior ao check-in", exception.getMessage());
+                () -> cabanaService.getAvailableCabanas(LocalDate.of(2024, 7, 1), LocalDate.of(2024, 7, 1)));
+        assertEquals("Data de check-out deve ser posterior ao check-in.", exception.getMessage());
     }
 
     @Test
     void getAvailableCabanas_ShouldIgnoreCancelledReservations() {
         // dado que
-        Reserva cancelledReserva = new Reserva();
-        cancelledReserva.setId(2L);
-        cancelledReserva.setCabana(cabana);
-        cancelledReserva.setDataCheckIn(LocalDate.of(2024, 7, 1));
-        cancelledReserva.setDataCheckOut(LocalDate.of(2024, 7, 5));
-        cancelledReserva.setStatus(StatusReserva.CANCELADA);
-
         List<Cabana> allCabanas = Arrays.asList(cabana);
-        List<Reserva> reservas = Arrays.asList(cancelledReserva);
-        when(cabanaRepository.findAll()).thenReturn(allCabanas);
-        when(reservaRepository.findByCabanaId(1L)).thenReturn(reservas);
+        when(cabanaRepository.findAvailableBetween(
+                LocalDate.of(2024, 7, 2),
+                LocalDate.of(2024, 7, 4),
+                StatusReserva.CONFIRMADA)).thenReturn(allCabanas);
 
         // quando
-        List<CabanaResponseDTO> result = cabanaService.getAvailableCabanas("2024-07-02", "2024-07-04");
+        List<CabanaResponseDTO> result = cabanaService.getAvailableCabanas(
+                LocalDate.of(2024, 7, 2), LocalDate.of(2024, 7, 4));
 
         // entao
         assertNotNull(result);
         assertEquals(1, result.size()); // Cabana disponível pois reserva está cancelada
-        verify(cabanaRepository).findAll();
-        verify(reservaRepository).findByCabanaId(1L);
+        verify(cabanaRepository).findAvailableBetween(
+                LocalDate.of(2024, 7, 2),
+                LocalDate.of(2024, 7, 4),
+                StatusReserva.CONFIRMADA);
     }
 }

@@ -12,7 +12,10 @@ import com.example.tronco.dto.UsuarioRequestDTO;
 import com.example.tronco.dto.UsuarioResponseDTO;
 import com.example.tronco.entity.Usuario;
 import com.example.tronco.mapper.UsuarioMapper;
+import com.example.tronco.repository.CabanaRepository;
+import com.example.tronco.repository.ReservaRepository;
 import com.example.tronco.repository.UsuarioRepository;
+import java.util.Locale;
 
 @Service
 public class UsuarioService implements IUsuarioService{
@@ -20,10 +23,18 @@ public class UsuarioService implements IUsuarioService{
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CabanaRepository cabanaRepository;
+    private final ReservaRepository reservaRepository;
 
-    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+    public UsuarioService(
+            UsuarioRepository usuarioRepository,
+            PasswordEncoder passwordEncoder,
+            CabanaRepository cabanaRepository,
+            ReservaRepository reservaRepository) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.cabanaRepository = cabanaRepository;
+        this.reservaRepository = reservaRepository;
     }
 
 
@@ -62,14 +73,15 @@ public class UsuarioService implements IUsuarioService{
 
     @Override
     public Usuario getUserByEmail(String email) {
-        return usuarioRepository.findByEmail(email)
+        return usuarioRepository.findByEmail(normalizeEmail(email))
         .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
     }
 
     @Override
     public Usuario createUser(Usuario user) {
+        user.setEmail(normalizeEmail(user.getEmail()));
         if (usuarioRepository.existsByEmail(user.getEmail())) {
-            throw new RuntimeException("Usuário já existe com email: " + user.getEmail());
+            throw new ResourceConflictException("Já existe uma conta com este email.");
         }
         return usuarioRepository.save(user);
     }
@@ -84,12 +96,13 @@ public class UsuarioService implements IUsuarioService{
         }
         
         if (usuarioDTO.email() != null) {
+            String email = normalizeEmail(usuarioDTO.email());
             // verifica se email ja existe por outro usuario
-            if (usuarioRepository.existsByEmail(usuarioDTO.email()) && 
-                !usuarioExistente.getEmail().equals(usuarioDTO.email())) {
-                throw new RuntimeException("Email já está em uso: " + usuarioDTO.email());
+            if (usuarioRepository.existsByEmail(email) &&
+                    !normalizeEmail(usuarioExistente.getEmail()).equals(email)) {
+                throw new ResourceConflictException("Este email já está em uso.");
             }
-            usuarioExistente.setEmail(usuarioDTO.email());
+            usuarioExistente.setEmail(email);
         }
         
         if (usuarioDTO.senha() != null) {
@@ -117,12 +130,13 @@ public class UsuarioService implements IUsuarioService{
         }
         
         if (usuarioDTO.email() != null) {
+            String email = normalizeEmail(usuarioDTO.email());
             // verifica se email ja existe por outro usuario
-            if (usuarioRepository.existsByEmail(usuarioDTO.email()) && 
-                !usuario.getEmail().equals(usuarioDTO.email())) {
-                throw new RuntimeException("Email já está em uso: " + usuarioDTO.email());
+            if (usuarioRepository.existsByEmail(email) &&
+                    !normalizeEmail(usuario.getEmail()).equals(email)) {
+                throw new ResourceConflictException("Este email já está em uso.");
             }
-            usuario.setEmail(usuarioDTO.email());
+            usuario.setEmail(email);
         }
         
         if (usuarioDTO.senha() != null) {
@@ -136,10 +150,16 @@ public class UsuarioService implements IUsuarioService{
 
     @Override
     public void deleteUser(Long id) {
-        if (!usuarioRepository.existsById(id)) {
-            throw new RuntimeException("Usuário não encontrado com ID: " + id);
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Usuário não encontrado com ID: " + id));
+        if (cabanaRepository.existsByProprietarioId(id) || reservaRepository.existsByUsuarioId(id)) {
+            throw new ResourceConflictException("O usuário possui cabanas ou reservas e não pode ser excluído.");
         }
-        usuarioRepository.deleteById(id);
+        usuarioRepository.delete(usuario);
+    }
+
+    private String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
 }

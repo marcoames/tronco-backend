@@ -1,5 +1,7 @@
 package com.example.tronco.mapper;
 
+import java.util.Locale;
+
 import com.example.tronco.dto.CabanaRequestDTO;
 import com.example.tronco.dto.CabanaResponseDTO;
 import com.example.tronco.entity.Cabana;
@@ -43,7 +45,7 @@ public class CabanaMapper {
         cabana.setPreco(cabanaDTO.preco());
         cabana.setCidade(cabanaDTO.cidade());
         cabana.setEstado(cabanaDTO.estado());
-        cabana.setNivelAcesso(NivelAcesso.valueOf(cabanaDTO.nivelAcesso().toUpperCase()));
+        cabana.setNivelAcesso(NivelAcesso.valueOf(cabanaDTO.nivelAcesso().toUpperCase(Locale.ROOT)));
         cabana.setProprietario(proprietario);
 
         return cabana;

@@ -15,7 +15,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest(properties = {
         "spring.flyway.enabled=false",
-        "spring.jpa.hibernate.ddl-auto=none"
+        "spring.jpa.hibernate.ddl-auto=none",
+        "jwt.secret=test-only-jwt-secret"
 })
 @EnabledIfSystemProperty(named = "runPostgresIntegration", matches = "true")
 class PostgresConnectionIntegrationTest {

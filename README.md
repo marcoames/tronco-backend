@@ -31,7 +31,9 @@ A aplicação usa a porta `8080` localmente e a variável `PORT` quando executad
 
 ## Banco de dados
 
-As migrações ficam em `src/main/resources/db/migration`. Em um banco vazio, o Flyway cria as tabelas e carrega os dados de demonstração. Em um banco existente sem histórico do Flyway, a configuração cria um baseline na versão 2 e o Hibernate valida o schema.
+As migrações ficam em `src/main/resources/db/migration`. Em um banco vazio, o Flyway cria as tabelas e carrega os dados de demonstração. Em um banco existente sem histórico do Flyway, a configuração cria um baseline na versão 2, aplica as migrações posteriores e o Hibernate valida o schema.
+
+Após a versão 2, novas alterações de schema são aplicadas por migrações versionadas; não edite migrações já executadas. O serviço requer `JWT_SECRET` configurado no `.env` local e nas variáveis do Render.
 
 ## API
 
@@ -50,6 +52,8 @@ O Swagger UI fica em `http://localhost:8080/swagger-ui.html`; a especificação 
 Importe [`postman/TRONCO.postman_collection.json`](postman/TRONCO.postman_collection.json) no Postman. Por padrão, `baseUrl` aponta para `http://localhost:8080`. Para testar a API no Render, altere `baseUrl` para `https://tronco-backend.onrender.com`.
 
 Execute as pastas `Auth`, `Usuarios`, `Cabanas` e `Reservas` nessa ordem. Nas requests de criação e atualização de cabana, selecione o arquivo `uploads/images/cabana-aconchego.jpg` no campo `imagem`, ou use qualquer imagem válida. A pasta `Limpeza` remove a cabana e o usuário criados pelo fluxo; execute-a ao final.
+
+Uploads aceitam arquivos JPG ou PNG de até 10 MB. Novas reservas não aceitam check-in no passado; exclusões de usuários ou cabanas com registros relacionados retornam `409 Conflict`.
 
 ### Fluxo de autenticação
 

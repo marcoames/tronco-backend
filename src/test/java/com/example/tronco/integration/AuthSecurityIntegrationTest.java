@@ -6,8 +6,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
+
 import java.util.Map;
 import java.util.UUID;
+import java.time.LocalDate;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,7 +29,8 @@ import org.springframework.test.web.servlet.MvcResult;
         "spring.datasource.password=",
         "spring.jpa.hibernate.ddl-auto=validate",
         "spring.sql.init.mode=never",
-        "spring.main.lazy-initialization=false"
+        "spring.main.lazy-initialization=false",
+        "jwt.secret=test-only-jwt-secret"
 })
 @AutoConfigureMockMvc
 class AuthSecurityIntegrationTest {
@@ -42,6 +47,75 @@ class AuthSecurityIntegrationTest {
     void unauthenticatedUserCannotAccessProfile() throws Exception {
         mockMvc.perform(get("/api/v1/usuarios/profile"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void registrationRejectsInvalidEmail() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "nome", "Invalid Email User",
+                                "email", "not-an-email",
+                                "senha", PASSWORD))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void registrationReturnsConflictForDuplicateEmail() throws Exception {
+        TestUser user = createAuthenticatedUser();
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "nome", "Duplicate User",
+                                "email", user.email(),
+                                "senha", PASSWORD))))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void reservationsRejectOverlappingDatesAndAvailabilityQueryUsesDatabaseFilter() throws Exception {
+        TestUser user = createAuthenticatedUser();
+        LocalDate checkIn = LocalDate.now().plusDays(1000);
+        LocalDate checkOut = checkIn.plusDays(2);
+        String requestBody = objectMapper.writeValueAsString(Map.of(
+                "cabanaId", 1,
+                "dataCheckIn", checkIn,
+                "dataCheckOut", checkOut));
+
+        mockMvc.perform(post("/api/v1/reservas")
+                        .header("Authorization", bearerToken(user.token()))
+                        .contentType(APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.precoTotal").value(1200.0));
+
+        mockMvc.perform(post("/api/v1/reservas")
+                        .header("Authorization", bearerToken(user.token()))
+                        .contentType(APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/v1/cabanas/available")
+                        .param("dataInicio", checkIn.toString())
+                        .param("dataFim", checkOut.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id").value(not(hasItem(1))));
+    }
+
+    @Test
+    void reservationRejectsCheckInInPast() throws Exception {
+        TestUser user = createAuthenticatedUser();
+
+        mockMvc.perform(post("/api/v1/reservas")
+                        .header("Authorization", bearerToken(user.token()))
+                        .contentType(APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "cabanaId", 1,
+                                "dataCheckIn", LocalDate.now().minusDays(1),
+                                "dataCheckOut", LocalDate.now().plusDays(1)))))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

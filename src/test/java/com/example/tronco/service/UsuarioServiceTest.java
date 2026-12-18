@@ -25,12 +25,20 @@ import com.example.tronco.dto.UsuarioResponseDTO;
 import com.example.tronco.entity.Role;
 import com.example.tronco.entity.Usuario;
 import com.example.tronco.repository.UsuarioRepository;
+import com.example.tronco.repository.CabanaRepository;
+import com.example.tronco.repository.ReservaRepository;
 
 @ExtendWith(MockitoExtension.class)
 class UsuarioServiceTest {
 
     @Mock
     private UsuarioRepository usuarioRepository;
+
+    @Mock
+    private CabanaRepository cabanaRepository;
+
+    @Mock
+    private ReservaRepository reservaRepository;
     
     @Mock
     private PasswordEncoder passwordEncoder;
@@ -148,7 +156,7 @@ class UsuarioServiceTest {
         // quando e entao
         RuntimeException exception = assertThrows(RuntimeException.class, 
             () -> usuarioService.createUser(usuario));
-        assertTrue(exception.getMessage().contains("Usuário já existe com email"));
+        assertTrue(exception.getMessage().contains("Já existe uma conta"));
     }
     
     @Test
@@ -174,25 +182,37 @@ class UsuarioServiceTest {
     @Test
     void deleteUser_ShouldDeleteUsuario_WhenExists() {
         // dado que
-        when(usuarioRepository.existsById(1L)).thenReturn(true);
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario));
+        when(cabanaRepository.existsByProprietarioId(1L)).thenReturn(false);
+        when(reservaRepository.existsByUsuarioId(1L)).thenReturn(false);
         
         // quando
         assertDoesNotThrow(() -> usuarioService.deleteUser(1L));
         
         // entao
-        verify(usuarioRepository).existsById(1L);
-        verify(usuarioRepository).deleteById(1L);
+        verify(usuarioRepository).findById(1L);
+        verify(usuarioRepository).delete(usuario);
     }
     
     @Test
     void deleteUser_ShouldThrowException_WhenNotExists() {
         // dado que
-        when(usuarioRepository.existsById(1L)).thenReturn(false);
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.empty());
         
         // quando e entao
         RuntimeException exception = assertThrows(RuntimeException.class, 
             () -> usuarioService.deleteUser(1L));
         assertTrue(exception.getMessage().contains("Usuário não encontrado"));
+    }
+
+    @Test
+    void deleteUser_ShouldRejectWhenUserHasCabins() {
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario));
+        when(cabanaRepository.existsByProprietarioId(1L)).thenReturn(true);
+
+        assertThrows(ResourceConflictException.class, () -> usuarioService.deleteUser(1L));
+
+        verify(usuarioRepository, never()).delete(any(Usuario.class));
     }
     
     @Test

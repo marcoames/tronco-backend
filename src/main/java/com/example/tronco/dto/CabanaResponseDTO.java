@@ -1,5 +1,7 @@
 package com.example.tronco.dto;
 
+import java.math.BigDecimal;
+
 public record CabanaResponseDTO(
     Long id, 
     String nome, 
@@ -7,7 +9,7 @@ public record CabanaResponseDTO(
     String imagemUrl, 
     Integer capacidade,
     Double area, 
-    Double preco, 
+    BigDecimal preco,
     String cidade, 
     String estado, 
     String nivelAcesso, 

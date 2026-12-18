@@ -1,5 +1,6 @@
 package com.example.tronco.service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import com.example.tronco.dto.CabanaRequestDTO;
@@ -18,6 +19,6 @@ public interface ICabanaService {
     List<CabanaResponseDTO> getCabanasByCidade(String cidade);
     List<CabanaResponseDTO> getCabanasByEstado(String estado);
     List<CabanaResponseDTO> getCabanasByUsuarioId(Long usuarioId);
-    List<CabanaResponseDTO> getAvailableCabanas(String dataInicio, String dataFim);
+    List<CabanaResponseDTO> getAvailableCabanas(LocalDate dataInicio, LocalDate dataFim);
     
 }

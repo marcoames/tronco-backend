@@ -2,6 +2,7 @@ package com.example.tronco.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -10,11 +11,13 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import jakarta.validation.Valid;
 
 import com.example.tronco.dto.ErrorResponse;
 import com.example.tronco.dto.UsuarioRequestDTO;
 import com.example.tronco.dto.UsuarioResponseDTO;
 import com.example.tronco.service.IUsuarioService;
+import com.example.tronco.service.ResourceConflictException;
 
 import java.util.List;
 
@@ -68,10 +71,14 @@ public class UsuarioController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
-    public ResponseEntity<?> updateUser(@PathVariable Long id, @RequestBody UsuarioRequestDTO usuarioDTO) {
+    public ResponseEntity<?> updateUser(
+            @PathVariable Long id,
+            @Valid @RequestBody UsuarioRequestDTO usuarioDTO) {
         try {
             UsuarioResponseDTO updatedUser = usuarioService.updateUser(id, usuarioDTO);
             return new ResponseEntity<>(updatedUser, HttpStatus.OK);
+        } catch (ResourceConflictException | DataIntegrityViolationException e) {
+            return new ResponseEntity<>(new ErrorResponse("Este email já está em uso."), HttpStatus.CONFLICT);
         } catch (RuntimeException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.BAD_REQUEST);
         }
@@ -83,6 +90,9 @@ public class UsuarioController {
         try {
             usuarioService.deleteUser(id);
             return new ResponseEntity<>(HttpStatus.NO_CONTENT); // sem body para delete com sucesso
+        } catch (ResourceConflictException | DataIntegrityViolationException e) {
+            return new ResponseEntity<>(new ErrorResponse("O usuário possui registros relacionados e não pode ser excluído."),
+                    HttpStatus.CONFLICT);
         } catch (RuntimeException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.NOT_FOUND);
         }

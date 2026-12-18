@@ -182,7 +182,7 @@
           ]
         },
         {
-          "name": "registerDuplicateUser (400)",
+          "name": "registerDuplicateUser (409)",
           "request": {
             "method": "POST",
             "header": [],
@@ -214,8 +214,8 @@
               "script": {
                 "type": "text",
                 "exec": [
-                  "pm.test('HTTP 400', function () {",
-                  "    pm.response.to.have.status(400);",
+                  "pm.test('HTTP 409', function () {",
+                  "    pm.response.to.have.status(409);",
                   "});"
                 ]
               }
@@ -1101,7 +1101,7 @@
           ]
         },
         {
-          "name": "createReservation - período ocupado (400)",
+          "name": "createReservation - período ocupado (409)",
           "request": {
             "auth": {
               "type": "noauth"
@@ -1139,8 +1139,8 @@
               "script": {
                 "type": "text",
                 "exec": [
-                  "pm.test('HTTP 400', function () {",
-                  "    pm.response.to.have.status(400);",
+                  "pm.test('HTTP 409', function () {",
+                  "    pm.response.to.have.status(409);",
                   "});"
                 ]
               }

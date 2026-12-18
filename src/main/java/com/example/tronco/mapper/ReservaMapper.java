@@ -1,5 +1,7 @@
 package com.example.tronco.mapper;
 
+import java.math.BigDecimal;
+
 import com.example.tronco.dto.ReservaRequestDTO;
 import com.example.tronco.dto.ReservaResponseDTO;
 import com.example.tronco.entity.Cabana;
@@ -24,7 +26,7 @@ public class ReservaMapper {
         );
     }
 
-    public static Reserva toEntity(ReservaRequestDTO reservaDTO, Cabana cabana, Usuario usuario, double precoTotal) {
+    public static Reserva toEntity(ReservaRequestDTO reservaDTO, Cabana cabana, Usuario usuario, BigDecimal precoTotal) {
 
         if (reservaDTO == null) {
             return null;

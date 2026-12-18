@@ -2,6 +2,7 @@ package com.example.tronco.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import jakarta.validation.Valid;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,6 +18,7 @@ import com.example.tronco.dto.ErrorResponse;
 import com.example.tronco.dto.ReservaRequestDTO;
 import com.example.tronco.dto.ReservaResponseDTO;
 import com.example.tronco.service.IReservaService;
+import com.example.tronco.service.ResourceConflictException;
 
 import java.util.List;
 
@@ -70,22 +72,28 @@ public class ReservaController {
     }
 
     @PostMapping
-    public ResponseEntity<?> createReserva(@RequestBody ReservaRequestDTO reservaRequest) {
+    public ResponseEntity<?> createReserva(@Valid @RequestBody ReservaRequestDTO reservaRequest) {
         try {
             ReservaResponseDTO reservaResponse = reservaService.createReserva(reservaRequest);
             return new ResponseEntity<>(reservaResponse, HttpStatus.CREATED);
+        } catch (ResourceConflictException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.CONFLICT);
         } catch (Exception e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.BAD_REQUEST);
         }
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateReserva(@PathVariable Long id, @RequestBody ReservaRequestDTO reservaRequest) {
+    public ResponseEntity<?> updateReserva(
+            @PathVariable Long id,
+            @Valid @RequestBody ReservaRequestDTO reservaRequest) {
         try {
             ReservaResponseDTO reservaResponse = reservaService.updateReserva(id, reservaRequest);
             return new ResponseEntity<>(reservaResponse, HttpStatus.OK);
         } catch (AccessDeniedException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.FORBIDDEN);
+        } catch (ResourceConflictException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.CONFLICT);
         } catch (RuntimeException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.BAD_REQUEST);
         }

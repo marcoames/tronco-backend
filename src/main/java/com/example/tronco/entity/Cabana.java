@@ -1,5 +1,7 @@
 package com.example.tronco.entity;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.AllArgsConstructor;
@@ -22,7 +24,8 @@ public class Cabana {
     private Integer capacidade;
 
     private Double area;
-    private Double preco;
+    @Column(precision = 12, scale = 2)
+    private BigDecimal preco;
 
     private String cidade;
     private String estado;

@@ -1,5 +1,6 @@
 package com.example.tronco.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public record ReservaResponseDTO(
@@ -9,4 +10,4 @@ public record ReservaResponseDTO(
     String cabanaNome,
     LocalDate dataCheckIn,
     LocalDate dataCheckOut,
-    double precoTotal) {}
+    BigDecimal precoTotal) {}

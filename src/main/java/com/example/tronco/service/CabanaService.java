@@ -1,12 +1,8 @@
 package com.example.tronco.service;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.time.LocalDate;
-import java.nio.file.Path;
 import java.util.List;
-import java.util.UUID;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 import org.springframework.security.access.AccessDeniedException;
@@ -18,7 +14,6 @@ import com.example.tronco.dto.CabanaRequestDTO;
 import com.example.tronco.dto.CabanaResponseDTO;
 import com.example.tronco.entity.Cabana;
 import com.example.tronco.entity.NivelAcesso;
-import com.example.tronco.entity.Reserva;
 import com.example.tronco.entity.Role;
 import com.example.tronco.entity.StatusReserva;
 import com.example.tronco.entity.Usuario;
@@ -31,10 +26,15 @@ public class CabanaService implements ICabanaService {
 
     private final CabanaRepository cabanaRepository;
     private final ReservaRepository reservaRepository;
+    private final CabanaImageStorageService imageStorageService;
 
-    public CabanaService(CabanaRepository cabanaRepository, ReservaRepository reservaRepository) {
+    public CabanaService(
+            CabanaRepository cabanaRepository,
+            ReservaRepository reservaRepository,
+            CabanaImageStorageService imageStorageService) {
         this.cabanaRepository = cabanaRepository;
         this.reservaRepository = reservaRepository;
+        this.imageStorageService = imageStorageService;
     }
 
     @Override
@@ -47,6 +47,7 @@ public class CabanaService implements ICabanaService {
 
     @Override
     public CabanaResponseDTO createCabana(CabanaRequestDTO cabanaRequest) {
+        validateCreateRequest(cabanaRequest);
 
         // pega o user autenticado
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -58,33 +59,24 @@ public class CabanaService implements ICabanaService {
 
         // verifica se o mesmo proprietario ja tem cabana com esse nome
         if (cabanaRepository.existsByNomeAndProprietario(cabanaRequest.nome(), usuario)) {
-            throw new RuntimeException("Você já possui uma cabana com o nome: " + cabanaRequest.nome());
+            throw new ResourceConflictException("Você já possui uma cabana com esse nome.");
         }
 
-        // salva a imagem no servidor na pasta uploads/images
+        String imageUrl = imageStorageService.store(cabanaRequest.imagem());
         try {
-
-            String originalFilename = cabanaRequest.imagem().getOriginalFilename();
-            String fileName = UUID.randomUUID() + "_" + originalFilename;
-            Path imagePath = Paths.get("uploads/images/" + fileName);
-            Files.createDirectories(imagePath.getParent()); // cria a pasta se nao existir
-            Files.copy(cabanaRequest.imagem().getInputStream(), imagePath);
-
-            String imageUrl = "images/" + fileName;
-
             Cabana newCabana = CabanaMapper.toEntity(cabanaRequest, imageUrl, usuario);
-
-            cabanaRepository.save(newCabana);
-
-            return CabanaMapper.toDTO(newCabana);
-
-        } catch (IOException e) {
-            throw new RuntimeException("Erro ao salvar imagem no servidor: " + e.getMessage(), e);
+            return CabanaMapper.toDTO(cabanaRepository.save(newCabana));
+        } catch (RuntimeException e) {
+            imageStorageService.deleteManagedImage(imageUrl);
+            throw e;
         }
     }
 
     @Override
     public CabanaResponseDTO updateCabana(Long id, CabanaRequestDTO cabanaRequest) {
+        if (cabanaRequest == null) {
+            throw new IllegalArgumentException("Os dados da cabana são obrigatórios.");
+        }
 
         // pega o user autenticado
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -103,59 +95,53 @@ public class CabanaService implements ICabanaService {
             throw new AccessDeniedException("Acesso negado");
         }
 
-        // atualiza campos se fornecidos
-        if (cabanaRequest.nome() != null) {
-            cabanaExistente.setNome(cabanaRequest.nome());
-        }
-
-        if (cabanaRequest.descricao() != null) {
-            cabanaExistente.setDescricao(cabanaRequest.descricao());
-        }
-
-        if (cabanaRequest.capacidade() != null) {
-            cabanaExistente.setCapacidade(cabanaRequest.capacidade());
-        }
-
-        if (cabanaRequest.area() != null) {
-            cabanaExistente.setArea(cabanaRequest.area());
-        }
-
-        if (cabanaRequest.preco() != null) {
-            cabanaExistente.setPreco(cabanaRequest.preco());
-        }
-
-        if (cabanaRequest.cidade() != null) {
-            cabanaExistente.setCidade(cabanaRequest.cidade());
-        }
-
-        if (cabanaRequest.estado() != null) {
-            cabanaExistente.setEstado(cabanaRequest.estado());
-        }
-
-        if (cabanaRequest.nivelAcesso() != null) {
-            cabanaExistente.setNivelAcesso(NivelAcesso.valueOf(cabanaRequest.nivelAcesso().toUpperCase()));
-        }
-
-        // atualiza imagem se fornecida
+        String oldImageUrl = cabanaExistente.getImagemUrl();
+        String newImageUrl = null;
         if (cabanaRequest.imagem() != null && !cabanaRequest.imagem().isEmpty()) {
-            try {
-                String originalFilename = cabanaRequest.imagem().getOriginalFilename();
-                if (originalFilename != null && !originalFilename.trim().isEmpty()) {
-                    String fileName = UUID.randomUUID() + "_" + originalFilename;
-                    Path imagePath = Paths.get("uploads/images/" + fileName);
-                    Files.createDirectories(imagePath.getParent());
-                    Files.copy(cabanaRequest.imagem().getInputStream(), imagePath);
-
-                    String imageUrl = "images/" + fileName;
-                    cabanaExistente.setImagemUrl(imageUrl);
-                }
-            } catch (IOException e) { // captura e converte para RuntimeException
-                throw new RuntimeException("Erro ao salvar imagem no servidor: " + e.getMessage(), e);
-            }
+            newImageUrl = imageStorageService.store(cabanaRequest.imagem());
         }
 
-        Cabana updatedCabana = cabanaRepository.save(cabanaExistente);
-        return CabanaMapper.toDTO(updatedCabana);
+        try {
+            if (cabanaRequest.nome() != null) {
+                cabanaExistente.setNome(cabanaRequest.nome());
+            }
+            if (cabanaRequest.descricao() != null) {
+                cabanaExistente.setDescricao(cabanaRequest.descricao());
+            }
+            if (cabanaRequest.capacidade() != null) {
+                cabanaExistente.setCapacidade(cabanaRequest.capacidade());
+            }
+            if (cabanaRequest.area() != null) {
+                cabanaExistente.setArea(cabanaRequest.area());
+            }
+            if (cabanaRequest.preco() != null) {
+                cabanaExistente.setPreco(cabanaRequest.preco());
+            }
+            if (cabanaRequest.cidade() != null) {
+                cabanaExistente.setCidade(cabanaRequest.cidade());
+            }
+            if (cabanaRequest.estado() != null) {
+                cabanaExistente.setEstado(cabanaRequest.estado());
+            }
+            if (cabanaRequest.nivelAcesso() != null) {
+                cabanaExistente.setNivelAcesso(
+                        NivelAcesso.valueOf(cabanaRequest.nivelAcesso().toUpperCase(Locale.ROOT)));
+            }
+            if (newImageUrl != null) {
+                cabanaExistente.setImagemUrl(newImageUrl);
+            }
+
+            Cabana updatedCabana = cabanaRepository.save(cabanaExistente);
+            if (newImageUrl != null) {
+                imageStorageService.deleteManagedImage(oldImageUrl);
+            }
+            return CabanaMapper.toDTO(updatedCabana);
+        } catch (RuntimeException e) {
+            if (newImageUrl != null) {
+                imageStorageService.deleteManagedImage(newImageUrl);
+            }
+            throw e;
+        }
     }
 
     @Override
@@ -172,7 +158,12 @@ public class CabanaService implements ICabanaService {
             throw new AccessDeniedException("Acesso negado");
         }
 
-        cabanaRepository.deleteById(id);
+        if (reservaRepository.existsByCabanaId(id)) {
+            throw new ResourceConflictException("A cabana possui reservas e não pode ser excluída.");
+        }
+
+        cabanaRepository.delete(cabana);
+        imageStorageService.deleteManagedImage(cabana.getImagemUrl());
     }
 
     @Override
@@ -230,30 +221,42 @@ public class CabanaService implements ICabanaService {
     }
 
     @Override
-    public List<CabanaResponseDTO> getAvailableCabanas(String dataInicio, String dataFim) {
-        LocalDate dataCheckIn = LocalDate.parse(dataInicio);
-        LocalDate dataCheckOut = LocalDate.parse(dataFim);
-
+    public List<CabanaResponseDTO> getAvailableCabanas(LocalDate dataCheckIn, LocalDate dataCheckOut) {
+        if (dataCheckIn == null || dataCheckOut == null) {
+            throw new IllegalArgumentException("As datas de início e fim são obrigatórias.");
+        }
         if (!dataCheckOut.isAfter(dataCheckIn)) {
-            throw new RuntimeException("Data de check-out deve ser posterior ao check-in");
+            throw new IllegalArgumentException("Data de check-out deve ser posterior ao check-in.");
         }
 
-        List<Cabana> cabanasDisponiveis = cabanaRepository.findAll().stream()
-                .filter(cabana -> {
-                    List<Reserva> reservasConfirmadas = reservaRepository.findByCabanaId(cabana.getId())
-                            .stream()
-                            .filter(reserva -> reserva.getStatus() == StatusReserva.CONFIRMADA)
-                            .collect(Collectors.toList());
-
-                    return reservasConfirmadas.stream()
-                            .noneMatch(reserva -> dataCheckIn.isBefore(reserva.getDataCheckOut()) &&
-                                    dataCheckOut.isAfter(reserva.getDataCheckIn()));
-                })
-                .collect(Collectors.toList());
-
-        return cabanasDisponiveis.stream()
+        return cabanaRepository.findAvailableBetween(dataCheckIn, dataCheckOut, StatusReserva.CONFIRMADA)
+                .stream()
                 .map(CabanaMapper::toDTO)
                 .collect(Collectors.toList());
+    }
+
+    private void validateCreateRequest(CabanaRequestDTO request) {
+        if (request == null
+                || request.nome() == null || request.nome().isBlank()
+                || request.descricao() == null || request.descricao().isBlank()
+                || request.capacidade() == null
+                || request.area() == null
+                || request.preco() == null
+                || request.cidade() == null || request.cidade().isBlank()
+                || request.estado() == null || request.estado().isBlank()
+                || request.nivelAcesso() == null || request.nivelAcesso().isBlank()) {
+            throw new IllegalArgumentException("Todos os campos da cabana são obrigatórios.");
+        }
+        if (request.capacidade() <= 0
+                || request.area() <= 0
+                || request.preco().signum() <= 0) {
+            throw new IllegalArgumentException("Capacidade, área e preço devem ser maiores que zero.");
+        }
+        try {
+            NivelAcesso.valueOf(request.nivelAcesso().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Nível de acesso inválido.", e);
+        }
     }
 
 }

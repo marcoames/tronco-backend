@@ -2,6 +2,7 @@ package com.example.tronco.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -13,12 +14,16 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import jakarta.validation.Valid;
 
 import com.example.tronco.dto.ErrorResponse;
 import com.example.tronco.dto.CabanaRequestDTO;
 import com.example.tronco.dto.CabanaResponseDTO;
 import com.example.tronco.service.ICabanaService;
+import com.example.tronco.service.ImageStorageException;
+import com.example.tronco.service.ResourceConflictException;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -80,10 +85,12 @@ public class CabanaController {
     }
 
     @GetMapping("/available")
-    public ResponseEntity<?> getAvailableCabanas(@RequestParam String dataInicio, @RequestParam String dataFim) {
+    public ResponseEntity<?> getAvailableCabanas(@RequestParam LocalDate dataInicio, @RequestParam LocalDate dataFim) {
         try {
             List<CabanaResponseDTO> cabanas = cabanaService.getAvailableCabanas(dataInicio, dataFim);
             return new ResponseEntity<>(cabanas, HttpStatus.OK);
+        } catch (IllegalArgumentException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.BAD_REQUEST);
         } catch (RuntimeException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.NOT_FOUND);
         }
@@ -103,23 +110,41 @@ public class CabanaController {
 
     @PostMapping
     @SecurityRequirement(name = "bearerAuth")
-    public ResponseEntity<?> createCabana(@ModelAttribute CabanaRequestDTO cabinRequest) {
+    public ResponseEntity<?> createCabana(@Valid @ModelAttribute CabanaRequestDTO cabinRequest) {
         try {
             CabanaResponseDTO cabinResponse = cabanaService.createCabana(cabinRequest);
             return new ResponseEntity<>(cabinResponse, HttpStatus.CREATED);
-        } catch (Exception e) {
+        } catch (ResourceConflictException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.CONFLICT);
+        } catch (DataIntegrityViolationException e) {
+            return new ResponseEntity<>(new ErrorResponse("A cabana conflita com dados existentes."),
+                    HttpStatus.CONFLICT);
+        } catch (ImageStorageException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.INTERNAL_SERVER_ERROR);
+        } catch (IllegalArgumentException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.BAD_REQUEST);
         }
     }
 
     @PutMapping("/{id}")
     @SecurityRequirement(name = "bearerAuth")
-    public ResponseEntity<?> updateCabana(@PathVariable Long id, @ModelAttribute CabanaRequestDTO cabanaRequestDTO) {
+    public ResponseEntity<?> updateCabana(
+            @PathVariable Long id,
+            @Valid @ModelAttribute CabanaRequestDTO cabanaRequestDTO) {
         try {
             CabanaResponseDTO updatedCabana = cabanaService.updateCabana(id, cabanaRequestDTO);
             return new ResponseEntity<>(updatedCabana, HttpStatus.OK);
         } catch (AccessDeniedException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.FORBIDDEN);
+        } catch (ResourceConflictException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.CONFLICT);
+        } catch (DataIntegrityViolationException e) {
+            return new ResponseEntity<>(new ErrorResponse("A cabana conflita com dados existentes."),
+                    HttpStatus.CONFLICT);
+        } catch (ImageStorageException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.INTERNAL_SERVER_ERROR);
+        } catch (IllegalArgumentException e) {
+            return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.BAD_REQUEST);
         } catch (RuntimeException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.BAD_REQUEST);
         }
@@ -133,6 +158,9 @@ public class CabanaController {
             return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         } catch (AccessDeniedException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.FORBIDDEN);
+        } catch (ResourceConflictException | DataIntegrityViolationException e) {
+            return new ResponseEntity<>(new ErrorResponse("A cabana possui registros relacionados e não pode ser excluída."),
+                    HttpStatus.CONFLICT);
         } catch (RuntimeException e) {
             return new ResponseEntity<>(new ErrorResponse(e.getMessage()), HttpStatus.NOT_FOUND);
         }

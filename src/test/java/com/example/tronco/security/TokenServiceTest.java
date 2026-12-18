@@ -3,6 +3,8 @@ package com.example.tronco.security;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.Instant;
+import java.time.Duration;
+import java.util.TimeZone;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -100,5 +102,21 @@ class TokenServiceTest {
         assertEquals(usuario.getEmail(), decoded.getSubject(), "Subject deve ser o email do usuário");
         assertEquals(usuario.getRole().toString(), decoded.getClaim("role").asString(), "Claim 'role' deve corresponder ao usuário");
         assertNotNull(decoded.getExpiresAt(), "Token deve ter data de expiração");
+    }
+
+    @Test
+    void expirationIsTwoHoursWhenJvmUsesUtc() {
+        TimeZone originalTimeZone = TimeZone.getDefault();
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+            Instant beforeGeneration = Instant.now();
+
+            Instant expiration = JWT.decode(tokenService.generateToken(usuario)).getExpiresAtAsInstant();
+
+            long secondsUntilExpiration = Duration.between(beforeGeneration, expiration).toSeconds();
+            assertTrue(secondsUntilExpiration >= 7_199 && secondsUntilExpiration <= 7_200);
+        } finally {
+            TimeZone.setDefault(originalTimeZone);
+        }
     }
 }

@@ -1,0 +1,1485 @@
+{
+  "info": {
+    "_postman_id": "0c0c6f1a-55ed-48db-8385-04791478c73a",
+    "name": "TRONCO",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "23562235",
+    "description": "Fluxo Postman da API Tronco. Configure baseUrl para o ambiente desejado. Os logins administrativos usam as contas de demonstração inicializadas pelas migrações."
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "loginAdmin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('Login retorna HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const responseBody = pm.response.json();",
+                  "pm.test('Login retorna um JWT', function () {",
+                  "    pm.expect(responseBody.token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (pm.response.code === 200 && responseBody.token) {",
+                  "    pm.collectionVariables.set('tokenAdmin', responseBody.token);",
+                  "    pm.collectionVariables.set('adminUserId', String(responseBody.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"admin@example.com\",\n    \"senha\": \"password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "loginKuma",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('Login retorna HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const responseBody = pm.response.json();",
+                  "pm.test('Login retorna um JWT', function () {",
+                  "    pm.expect(responseBody.token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (pm.response.code === 200 && responseBody.token) {",
+                  "    pm.collectionVariables.set('tokenKuma', responseBody.token);",
+                  "    pm.collectionVariables.set('kumaUserId', String(responseBody.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"bartholomew.kuma@pacifista.com\",\n    \"senha\": \"kuma123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "loginDoflamingo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('Login retorna HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const responseBody = pm.response.json();",
+                  "pm.test('Login retorna um JWT', function () {",
+                  "    pm.expect(responseBody.token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (pm.response.code === 200 && responseBody.token) {",
+                  "    pm.collectionVariables.set('tokenDoflamingo', responseBody.token);",
+                  "    pm.collectionVariables.set('doflamingoUserId', String(responseBody.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"doflamingo@donquixote.com\",\n    \"senha\": \"password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "registerUser",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Postman Demo User\",\n  \"email\": \"{{userEmail}}\",\n  \"senha\": \"{{userPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "const uniqueId = pm.variables.replaceIn('{{$guid}}');",
+                  "pm.collectionVariables.set('userEmail', `postman-${uniqueId}@example.com`);",
+                  "pm.collectionVariables.set('userPassword', `Demo-${uniqueId}-Aa1!`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "registerDuplicateUser (400)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Postman Demo User\",\n  \"email\": \"{{userEmail}}\",\n  \"senha\": \"{{userPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text",
+                "exec": []
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "loginUser",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('Login retorna HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const responseBody = pm.response.json();",
+                  "pm.test('Login retorna um JWT', function () {",
+                  "    pm.expect(responseBody.token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (pm.response.code === 200 && responseBody.token) {",
+                  "    pm.collectionVariables.set('tokenUser', responseBody.token);",
+                  "    pm.collectionVariables.set('userId', String(responseBody.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"senha\": \"{{userPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "loginInvalidCredentials (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"invalid-user@example.com\",\n  \"senha\": \"invalid-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Usuarios",
+      "item": [
+        {
+          "name": "getProfile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenUser}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios/profile"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getProfile - sem token (401)",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/usuarios/profile",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getProfile - token inválido (401)",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid-token",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios/profile",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAllUsers (ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAllUsers - usuário comum recebe 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenUser}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 403', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getUserById (ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios/{{adminUserId}}"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "updateUser (próprio perfil)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenUser}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Postman Demo User Updated\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/usuarios/{{userId}}"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cabanas",
+      "item": [
+        {
+          "name": "imagem",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/images/solo-luminosa-contra-arquitetura_3.jpg"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "imagem2",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/images/recanto-do-minas.webp"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAllCabanas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/cabanas",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getCabanaById",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/cabanas/2",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "searchCabinsByName",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/cabanas/search?nome=Luminosa",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "searchCabinsByCity",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/cabanas/search?cidade=Santo%20Cristo",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "searchCabinsByState",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/cabanas/search?estado=RS",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getCabanasByUserId (Admin/Self)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenKuma}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cabanas/usuario/{{kumaUserId}}"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAvailableCabanas",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/cabanas/available?dataInicio={{availabilityStart}}&dataFim={{availabilityEnd}}"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "const today = new Date();",
+                  "const start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 10));",
+                  "const end = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 12));",
+                  "pm.collectionVariables.set('availabilityStart', start.toISOString().slice(0, 10));",
+                  "pm.collectionVariables.set('availabilityEnd', end.toISOString().slice(0, 10));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "createCabana",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenUser}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "nome",
+                  "value": "{{cabanaName}}",
+                  "type": "text",
+                  "uuid": "71a141d3-8b29-4401-99b7-a42a42e35481"
+                },
+                {
+                  "key": "descricao",
+                  "value": "Cabana na Praia do Espelho",
+                  "type": "text",
+                  "uuid": "e656d879-9822-441b-b46c-537ca67924c7"
+                },
+                {
+                  "key": "capacidade",
+                  "value": "10",
+                  "type": "text",
+                  "uuid": "96161ec9-26d6-4864-800a-75d43e06b47e"
+                },
+                {
+                  "key": "area",
+                  "value": "500.0",
+                  "type": "text",
+                  "uuid": "734772b1-9fac-496d-97f0-1972a8e91b0c"
+                },
+                {
+                  "key": "preco",
+                  "value": "700.0",
+                  "type": "text",
+                  "uuid": "805fba25-f809-4f71-abbd-5607ac9da315"
+                },
+                {
+                  "key": "cidade",
+                  "value": "Trancoso",
+                  "type": "text",
+                  "uuid": "978caa9e-baea-4cbf-a204-630095b63291"
+                },
+                {
+                  "key": "estado",
+                  "value": "BA",
+                  "type": "text",
+                  "uuid": "529809b1-b4e1-4ec1-85af-ad0800ad5b6a"
+                },
+                {
+                  "key": "nivelAcesso",
+                  "value": "MEDIO",
+                  "type": "text",
+                  "uuid": "789b76cd-317f-42ab-addf-7f7de272fcd9"
+                },
+                {
+                  "key": "imagem",
+                  "type": "file",
+                  "uuid": "3828772f-b684-4c98-a9d3-1f71a1351682"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/cabanas",
+            "description": "Antes de enviar, selecione uploads/images/cabana-aconchego.jpg no campo imagem."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "const uniqueId = pm.variables.replaceIn('{{$guid}}');",
+                  "pm.collectionVariables.set('cabanaName', `Postman Demo Cabin ${uniqueId}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const responseBody = pm.response.json();",
+                  "    pm.test('Resposta contém ID', function () {",
+                  "        pm.expect(responseBody.id).to.exist;",
+                  "    });",
+                  "    if (responseBody.id) pm.collectionVariables.set('cabanaId', String(responseBody.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "updateCabana (Admin/Self)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenUser}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "nome",
+                  "value": "{{cabanaName}} Atualizada",
+                  "type": "text",
+                  "uuid": "71a141d3-8b29-4401-99b7-a42a42e35481"
+                },
+                {
+                  "key": "descricao",
+                  "value": "Cabana na Praia do Espelho Updated",
+                  "type": "text",
+                  "uuid": "e656d879-9822-441b-b46c-537ca67924c7"
+                },
+                {
+                  "key": "capacidade",
+                  "value": "10",
+                  "type": "text",
+                  "uuid": "96161ec9-26d6-4864-800a-75d43e06b47e"
+                },
+                {
+                  "key": "area",
+                  "value": "500.0",
+                  "type": "text",
+                  "uuid": "734772b1-9fac-496d-97f0-1972a8e91b0c"
+                },
+                {
+                  "key": "preco",
+                  "value": "160.0",
+                  "type": "text",
+                  "uuid": "805fba25-f809-4f71-abbd-5607ac9da315"
+                },
+                {
+                  "key": "cidade",
+                  "value": "Trancoso",
+                  "type": "text",
+                  "uuid": "978caa9e-baea-4cbf-a204-630095b63291"
+                },
+                {
+                  "key": "estado",
+                  "value": "BA",
+                  "type": "text",
+                  "uuid": "529809b1-b4e1-4ec1-85af-ad0800ad5b6a"
+                },
+                {
+                  "key": "nivelAcesso",
+                  "value": "MEDIO",
+                  "type": "text",
+                  "uuid": "789b76cd-317f-42ab-addf-7f7de272fcd9"
+                },
+                {
+                  "key": "imagem",
+                  "type": "file",
+                  "uuid": "3828772f-b684-4c98-a9d3-1f71a1351682"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/cabanas/{{cabanaId}}",
+            "description": "Antes de enviar, selecione uploads/images/cabana-aconchego.jpg no campo imagem."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Reservas",
+      "item": [
+        {
+          "name": "getAllReservas (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reservas"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "createReserva",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenUser}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cabanaId\": {{cabanaId}},\n  \"dataCheckIn\": \"{{reservationStart}}\",\n  \"dataCheckOut\": \"{{reservationEnd}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/reservas"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "const today = new Date();",
+                  "const start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 45));",
+                  "const end = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 47));",
+                  "pm.collectionVariables.set('reservationStart', start.toISOString().slice(0, 10));",
+                  "pm.collectionVariables.set('reservationEnd', end.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const responseBody = pm.response.json();",
+                  "    pm.test('Resposta contém ID', function () {",
+                  "        pm.expect(responseBody.id).to.exist;",
+                  "    });",
+                  "    if (responseBody.id) pm.collectionVariables.set('reservationId', String(responseBody.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "createReservation - datas inválidas (400)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenUser}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cabanaId\": {{cabanaId}},\n  \"dataCheckIn\": \"{{reservationStart}}\",\n  \"dataCheckOut\": \"{{reservationStart}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/reservas"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text",
+                "exec": []
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "createReservation - período ocupado (400)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenUser}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cabanaId\": {{cabanaId}},\n  \"dataCheckIn\": \"{{reservationStart}}\",\n  \"dataCheckOut\": \"{{reservationEnd}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/reservas"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text",
+                "exec": []
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getReservaById (Admin/Self)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenUser}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reservas/{{reservationId}}"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getReservasByUserId (Admin/Self)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenUser}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reservas/usuario/{{userId}}"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "updateReserva (Admin/Self)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenUser}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dataCheckIn\": \"{{reservationUpdatedStart}}\",\n  \"dataCheckOut\": \"{{reservationUpdatedEnd}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/reservas/{{reservationId}}"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "const today = new Date();",
+                  "const start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 75));",
+                  "const end = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 77));",
+                  "pm.collectionVariables.set('reservationUpdatedStart', start.toISOString().slice(0, 10));",
+                  "pm.collectionVariables.set('reservationUpdatedEnd', end.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "cancelaReserva (Admin/Self)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenUser}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reservas/cancel/{{reservationId}}"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "deleteReserva (Admin/Self)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenUser}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reservas/{{reservationId}}"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Limpeza (execute ao final)",
+      "item": [
+        {
+          "name": "deleteCreatedCabin (limpeza)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenUser}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cabanas/{{cabanaId}}",
+            "description": "Remove a cabana criada por esta collection; execute ao final."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "deleteUser (ADMIN only; limpeza)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios/{{userId}}"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text",
+                "exec": [
+                  "pm.test('HTTP 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "tokenAdmin",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenKuma",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenDoflamingo",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenUser",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "kumaUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "doflamingoUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cabanaName",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cabanaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reservationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reservationStart",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reservationEnd",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reservationUpdatedStart",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reservationUpdatedEnd",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "availabilityStart",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "availabilityEnd",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

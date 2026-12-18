@@ -47,7 +47,7 @@ O Swagger UI fica em `http://localhost:8080/swagger-ui.html`; a especificação 
 
 ### Postman
 
-Importe [`postman/TRONCO.postman_collection.json`](postman/TRONCO.postman_collection.json) no Postman. Por padrão, `baseUrl` aponta para `http://localhost:8080`; altere-a se for usar no ambiente do Render com a url do serviço.
+Importe [`postman/TRONCO.postman_collection.json`](postman/TRONCO.postman_collection.json) no Postman. Por padrão, `baseUrl` aponta para `http://localhost:8080`. Para testar a API no Render, altere `baseUrl` para `https://tronco-backend.onrender.com`.
 
 Execute as pastas `Auth`, `Usuarios`, `Cabanas` e `Reservas` nessa ordem. Nas requests de criação e atualização de cabana, selecione o arquivo `uploads/images/cabana-aconchego.jpg` no campo `imagem`, ou use qualquer imagem válida. A pasta `Limpeza` remove a cabana e o usuário criados pelo fluxo; execute-a ao final.
 

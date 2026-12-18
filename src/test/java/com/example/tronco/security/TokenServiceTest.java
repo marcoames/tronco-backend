@@ -1,4 +1,4 @@
-package com.example.tronco.service;
+package com.example.tronco.security;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -12,7 +12,6 @@ import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import com.example.tronco.entity.Role;
 import com.example.tronco.entity.Usuario;
-import com.example.tronco.security.TokenService;
 
 class TokenServiceTest {
 

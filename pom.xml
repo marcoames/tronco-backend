@@ -119,6 +119,18 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 				<configuration>
+					<useTestClasspath>true</useTestClasspath>
+					<profiles>
+						<profile>local</profile>
+					</profiles>
+					<arguments>
+						<argument>--spring.datasource.url=jdbc:h2:mem:tronco-local</argument>
+						<argument>--spring.datasource.driver-class-name=org.h2.Driver</argument>
+						<argument>--spring.datasource.username=sa</argument>
+						<argument>--spring.datasource.password=</argument>
+						<argument>--spring.jpa.database-platform=org.hibernate.dialect.H2Dialect</argument>
+						<argument>--jwt.secret=local-only-jwt-secret-for-testing-123456</argument>
+					</arguments>
 					<excludes>
 						<exclude>
 							<groupId>org.projectlombok</groupId>

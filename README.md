@@ -11,29 +11,27 @@ API REST para uma plataforma de hospedagem em cabanas. Permite cadastrar e auten
 
 ## Executar localmente
 
-Requisitos: Java 21, Maven e um PostgreSQL disponível. Crie um arquivo `.env` na raiz do projeto:
-
-```dotenv
-SPRING_DATASOURCE_URL=jdbc:postgresql://<host>:5432/<banco>
-SPRING_DATASOURCE_USERNAME=<usuario>
-SPRING_DATASOURCE_PASSWORD=<senha>
-JWT_SECRET=<segredo-jwt>
-FRONTEND_URL=http://localhost:5173
-```
-
-Não versione credenciais ou segredos. Inicie a aplicação:
+Requisitos: Java 21 e Maven. O `spring-boot:run` do Maven ativa o perfil `local`, usa H2 em memória e força a conexão H2 mesmo se o `.env` tiver variáveis de PostgreSQL. Não é necessário instalar ou criar um banco local:
 
 ```bash
-mvn spring-boot:run
+./mvnw spring-boot:run
+```
+
+O banco é temporário e desaparece quando a aplicação é encerrada. O H2 permanece no escopo de testes e é disponibilizado ao goal `spring-boot:run` pelo classpath de testes; ele não é empacotado no container de produção.
+
+Para executar os testes, que também usam H2 isolado:
+
+```bash
+./mvnw test
 ```
 
 A aplicação usa a porta `8080` localmente e a variável `PORT` quando executada no Render.
 
 ## Banco de dados
 
-As migrações ficam em `src/main/resources/db/migration`. Em um banco vazio, o Flyway cria as tabelas e carrega os dados de demonstração. Em um banco existente sem histórico do Flyway, a configuração cria um baseline na versão 2, aplica as migrações posteriores e o Hibernate valida o schema.
+As migrações ficam em `src/main/resources/db/migration`. Em um banco vazio, o Flyway cria as tabelas e carrega os dados de demonstração. No perfil `render`, um banco existente sem histórico do Flyway recebe baseline na versão 2, aplica as migrações posteriores e tem o schema validado pelo Hibernate.
 
-Após a versão 2, novas alterações de schema são aplicadas por migrações versionadas; não edite migrações já executadas. O serviço requer `JWT_SECRET` configurado no `.env` local e nas variáveis do Render.
+Após a versão 2, novas alterações de schema são aplicadas por migrações versionadas; não edite migrações já executadas.
 
 ## API
 
@@ -96,6 +94,6 @@ mvn test -DrunPostgresIntegration=true
 
 ## Hospedagem
 
-O backend está hospedado no Render como serviço web e utiliza um banco PostgreSQL. A URL e as credenciais do banco são configuradas como variáveis de ambiente no serviço. As migrações Flyway são executadas quando a aplicação inicia.
+O backend está hospedado no Render como serviço web na url `https://tronco-backend.onrender.com` e utiliza um banco PostgreSQL. O container inicia o JAR diretamente, sem os argumentos locais do Maven. As migrações Flyway são executadas quando a aplicação inicia.
 
 Uploads de imagem são gravados em `uploads/images` e servidos pela rota `/images/...`.

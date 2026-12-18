@@ -14,9 +14,12 @@ import com.example.tronco.dto.RegisterRequestDTO;
 import com.example.tronco.dto.RegisterResponseDTO;
 import com.example.tronco.service.IAuthService;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 
 @RestController
 @RequestMapping("/api/v1/auth")
+@Tag(name = "Autenticação", description = "Operações de registro e login")
 public class AuthController {
 
     private final IAuthService authService;
